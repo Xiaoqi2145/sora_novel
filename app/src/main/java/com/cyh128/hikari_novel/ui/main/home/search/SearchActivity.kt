@@ -52,22 +52,6 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@receiveEvent
 
             when (event) {
-                Event.SearchResultEmptyEvent -> showEmptyScreen()
-                Event.SearchInitSuccessEvent -> showContentScreen()
-                Event.SearchInitErrorCauseByInFiveSecondEvent -> showMessageScreen(
-                    getString(R.string.in_five_second_tip)
-                )
-
-                is Event.NetworkErrorEvent -> {
-                    MaterialAlertDialogBuilder(this@SearchActivity)
-                        .setTitle(R.string.network_error)
-                        .setIcon(R.drawable.ic_error)
-                        .setMessage(event.msg)
-                        .setCancelable(false)
-                        .setPositiveButton(R.string.ok) { _, _ -> }
-                        .show()
-                }
-
                 Event.RefreshSearchHistoryEvent -> searchHistoryChipAdapter.notifyDataSetChanged()
 
                 else -> {}
@@ -91,6 +75,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         }
 
         initListener()
+        observeInitialResult()
 
         if (!isFromOtherActivity) { //避免直接搜索时弹出输入法挡视线
             //弹起键盘
@@ -98,6 +83,16 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         }
 
         viewModel.getSearchHistory() //获取搜索历史记录
+    }
+
+    private fun observeInitialResult() {
+        viewModel.initialResult.observe(this) { result ->
+            when (result) {
+                SearchViewModel.SearchInitialResult.Content -> showContentScreen()
+                SearchViewModel.SearchInitialResult.Empty -> showEmptyScreen()
+                is SearchViewModel.SearchInitialResult.Error -> showMessageScreen(result.message)
+            }
+        }
     }
 
     private fun initListener() {
@@ -151,6 +146,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             binding.cgASearchMode.isEnabled = !isBili
             binding.cASearchByNovelTitle.isEnabled = !isBili
             binding.cASearchByAuthor.isEnabled = !isBili
+            if (isBili) viewModel.warmBiliSearch()
         }
     }
 

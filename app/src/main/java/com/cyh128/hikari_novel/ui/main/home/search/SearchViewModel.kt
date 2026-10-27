@@ -1,6 +1,8 @@
 package com.cyh128.hikari_novel.ui.main.home.search
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.InFiveSecondException
@@ -40,6 +42,15 @@ class SearchViewModel @Inject constructor(
     lateinit var searchMode: SearchMode //搜索模式 标题或作者
     var searchSource: SearchSource = SearchSource.WENKU8
 
+    private val _initialResult = MutableLiveData<SearchInitialResult>()
+    val initialResult: LiveData<SearchInitialResult> = _initialResult
+
+    sealed class SearchInitialResult {
+        data object Content : SearchInitialResult()
+        data object Empty : SearchInitialResult()
+        data class Error(val message: String?) : SearchInitialResult()
+    }
+
     fun getData(isInit: Boolean) {
         viewModelScope.launch {
             if (isInit) {
@@ -64,16 +75,25 @@ class SearchViewModel @Inject constructor(
                 SearchSource.BILINOVEL -> biliNovelRepository.searchNovel(keyword)
             }.onSuccess { success ->
                 if (success.curPage.isEmpty()) {
+                    if (isInit) _initialResult.postValue(SearchInitialResult.Empty)
                     sendEvent(Event.SearchResultEmptyEvent, "event_search_activity")
                 } else {
                     pager.addAll(success.curPage)
                     maxNum = success.maxNum
-                    if (isInit) sendEvent(Event.SearchInitSuccessEvent,"event_search_activity")
+                    if (isInit) {
+                        _initialResult.postValue(SearchInitialResult.Content)
+                        sendEvent(Event.SearchInitSuccessEvent,"event_search_activity")
+                    }
                     else sendEvent(Event.LoadSuccessEvent,"event_search_content_fragment")
                 }
             }.onFailure { failure ->
                 when (failure) {
                     is InFiveSecondException -> {
+                        if (isInit) {
+                            _initialResult.postValue(
+                                SearchInitialResult.Error(failure.message)
+                            )
+                        }
                         if (isInit) {
                             sendEvent(Event.SearchInitErrorCauseByInFiveSecondEvent,"event_search_activity")
                         } else {
@@ -83,16 +103,28 @@ class SearchViewModel @Inject constructor(
                     }
 
                     is NetworkException -> {
+                        if (isInit) {
+                            _initialResult.postValue(SearchInitialResult.Error(failure.message))
+                        }
                         sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_activity")
                         sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_content_fragment")
                     }
 
                     else -> {
+                        if (isInit) {
+                            _initialResult.postValue(SearchInitialResult.Error(failure.message))
+                        }
                         sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_activity")
                         sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_content_fragment")
                     }
                 }
             }
+        }
+    }
+
+    fun warmBiliSearch() {
+        viewModelScope.launch(Dispatchers.IO) {
+            biliNovelRepository.warmSearch()
         }
     }
 

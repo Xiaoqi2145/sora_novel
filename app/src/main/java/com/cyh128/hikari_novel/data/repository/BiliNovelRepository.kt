@@ -67,6 +67,8 @@ class BiliNovelRepository @Inject constructor(
         }
     }
 
+    suspend fun warmSearch() = network.warmBiliSearch()
+
     /** URL used by the reader for a chapter id in this book. */
     fun chapterUrl(storageId: String, cid: String): String =
         "${BiliNovelParser.DOMAIN}/novel/${NovelSource.remoteId(storageId)}/$cid.html"

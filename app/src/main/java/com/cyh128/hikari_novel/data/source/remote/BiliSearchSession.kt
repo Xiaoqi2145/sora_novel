@@ -14,6 +14,11 @@ class BiliSearchSession {
 
     fun has(name: String): Boolean = values.containsKey(name)
 
+    fun get(name: String): String? = values[name]
+
+    fun without(vararg names: String): String =
+        values.filterKeys { it !in names }.entries.joinToString("; ") { "${it.key}=${it.value}" }
+
     fun put(name: String, value: String) {
         if (name.isBlank()) return
         if (value.isBlank()) values.remove(name) else values[name] = value
@@ -41,5 +46,9 @@ class BiliSearchSession {
     fun replaceWith(cookies: Map<String, String>) {
         values.clear()
         values.putAll(cookies)
+    }
+
+    fun clear() {
+        values.clear()
     }
 }
