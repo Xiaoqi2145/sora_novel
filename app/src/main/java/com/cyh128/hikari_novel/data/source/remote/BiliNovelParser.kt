@@ -22,6 +22,7 @@ import java.net.URI
  */
 object BiliNovelParser {
     const val DOMAIN = "https://www.bilinovel.net"
+    private val searchDomains = listOf(DOMAIN, "https://www.bilinovel.com")
     private val novelIdPattern = Regex("""(?:linovelib|bilinovel)\.(?:com|net)/(?:novel|download)/(\d+)""")
     private val siteNovelIdPattern = Regex("""/(?:novel|download)/(\d+)(?=[/?#]|$)""")
     private val pageUrlPattern = Regex("""url_previous:'(.*?)',url_next:'(.*?)'""")
@@ -44,6 +45,9 @@ object BiliNovelParser {
     fun catalogUrl(id: String): String = "$DOMAIN/novel/$id/catalog"
 
     fun searchUrl(): String = "$DOMAIN/search.html"
+
+    /** Domains to try for search, in order, when one host is unavailable. */
+    fun searchUrls(): List<String> = searchDomains.map { "$it/search.html" }
 
     fun chapterIdFromUrl(url: String): String =
         Regex("""/novel/\d+/(\d+)(?:_\d+)?\.html""").find(url)?.groupValues?.get(1)
@@ -157,6 +161,33 @@ object BiliNovelParser {
      */
     fun parseSearch(html: String): NovelCoverResponse {
         val document = Jsoup.parse(html, DOMAIN)
+
+        // A single exact hit is served as the novel detail page rather than as
+        // a result list. Search for "为美好世界" takes this path.
+        val direct = document.selectFirst("#bookDetailWrapper")
+            ?.let { root ->
+                val id = document.selectFirst("meta[property=og:url]")
+                    ?.attr("content")
+                    ?.let { href -> Regex("""/novel/(\d+)""").find(href)?.groupValues?.get(1) }
+                    ?: return@let null
+                val title = root.selectFirst(".book-title")?.text()?.trim()
+                    ?: document.selectFirst("meta[property=og:novel:book_name]")
+                        ?.attr("content")?.trim().orEmpty()
+                if (title.isEmpty()) return@let null
+                val cover = root.selectFirst(".module-book-cover img, img.book-cover")
+                    ?.let(::imageUrl).orEmpty()
+                NovelCover(
+                    title = title,
+                    img = cover,
+                    detailUrl = "$DOMAIN/novel/$id.html",
+                    aid = NovelSource.BILINOVEL.storageId(id),
+                    source = NovelSource.BILINOVEL
+                )
+            }
+        if (direct != null) {
+            return NovelCoverResponse(maxNum = 1, curPage = listOf(direct))
+        }
+
         val results = document.select("a[href*=/novel/]")
             .mapNotNull { link ->
                 val href = link.attr("href")

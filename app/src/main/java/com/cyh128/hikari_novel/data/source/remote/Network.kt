@@ -70,18 +70,36 @@ class Network @Inject constructor() {
      * search endpoint answers 200 with an empty body.
      */
     suspend fun biliSearch(keyword: String): String = withContext(Dispatchers.IO) {
+        var last: Throwable? = null
+        for (searchUrl in BiliNovelParser.searchUrls()) {
+            try {
+                return@withContext searchBiliOnDomain(searchUrl, keyword)
+            } catch (error: Throwable) {
+                last = error
+            }
+        }
+        throw last ?: IllegalStateException("哔哩轻小说搜索请求失败")
+    }
+
+    private suspend fun searchBiliOnDomain(searchUrl: String, keyword: String): String {
         val cookies = linkedMapOf("night" to "0")
 
         fun request(url: String, accept: String, form: FormBody? = null): okhttp3.Response {
+            val callClient = biliClient.newBuilder()
+                .connectTimeout(BILI_SEARCH_CONNECT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(BILI_SEARCH_READ_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .writeTimeout(BILI_SEARCH_WRITE_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .callTimeout(BILI_SEARCH_CALL_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .build()
             val builder = Request.Builder()
                 .url(url.toHttpUrlOrNull() ?: error("Invalid URL: $url"))
                 .header("User-Agent", BILI_USER_AGENT)
                 .header("Accept", accept)
                 .header("Accept-Language", "zh-CN,zh;q=0.9")
-                .header("Referer", BiliNovelParser.searchUrl())
+                .header("Referer", searchUrl)
                 .header("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
             if (form == null) builder.get() else builder.post(form)
-            val response = biliClient.newCall(builder.build()).execute()
+            val response = callClient.newCall(builder.build()).execute()
             response.headers("Set-Cookie").forEach { header ->
                 val pair = header.substringBefore(';')
                 val name = pair.substringBefore('=', "").trim()
@@ -93,42 +111,65 @@ class Network @Inject constructor() {
             return response
         }
 
-        request("${BiliNovelParser.searchUrl()}?search_guard=css", "text/css,*/*;q=0.1")
-            .use { response ->
+        retryBiliSearch {
+            request("$searchUrl?search_guard=css", "text/css,*/*;q=0.1")
+                .use { response ->
+                    if (!response.isSuccessful) error("HTTP ${response.code}")
+                    response.body?.string()
+                }
+        }
+
+        retryBiliSearch {
+            request(
+                "$searchUrl?search_guard=js",
+                "application/javascript,*/*;q=0.1"
+            ).use { response ->
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                val script = response.body?.string().orEmpty()
+                Regex("""jieqiSearchJs=([^;]+)""").find(script)?.groupValues?.get(1)?.let {
+                    cookies["jieqiSearchJs"] = it
+                }
+            }
+        }
+
+        retryBiliSearch {
+            request(
+                "$searchUrl?search_guard=redeem",
+                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            ).use { response ->
                 if (!response.isSuccessful) error("HTTP ${response.code}")
                 response.body?.string()
             }
+        }
 
-        request(
-            "${BiliNovelParser.searchUrl()}?search_guard=js",
-            "application/javascript,*/*;q=0.1"
-        ).use { response ->
-            if (!response.isSuccessful) error("HTTP ${response.code}")
-            val script = response.body?.string().orEmpty()
-            Regex("""jieqiSearchJs=([^;]+)""").find(script)?.groupValues?.get(1)?.let {
-                cookies["jieqiSearchJs"] = it
+        return retryBiliSearch {
+            val form = FormBody.Builder().add("searchkey", keyword).build()
+            request(
+                searchUrl,
+                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                form
+            ).use { response ->
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                response.body?.string().orEmpty().ifBlank {
+                    error("哔哩轻小说搜索校验失败，请稍后重试")
+                }
             }
         }
+    }
 
-        request(
-            "${BiliNovelParser.searchUrl()}?search_guard=redeem",
-            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-        ).use { response ->
-            if (!response.isSuccessful) error("HTTP ${response.code}")
-            response.body?.string()
-        }
-
-        val form = FormBody.Builder().add("searchkey", keyword).build()
-        request(
-            BiliNovelParser.searchUrl(),
-            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            form
-        ).use { response ->
-            if (!response.isSuccessful) error("HTTP ${response.code}")
-            response.body?.string().orEmpty().ifBlank {
-                error("哔哩轻小说搜索校验失败，请稍后重试")
+    private suspend fun <T> retryBiliSearch(block: suspend () -> T): T {
+        var last: Throwable? = null
+        repeat(BILI_SEARCH_ATTEMPTS) { attempt ->
+            try {
+                return block()
+            } catch (error: Throwable) {
+                last = error
+                if (attempt + 1 < BILI_SEARCH_ATTEMPTS) {
+                    kotlinx.coroutines.delay(BILI_SEARCH_RETRY_DELAY_MS * (attempt + 1))
+                }
             }
         }
+        throw last ?: IllegalStateException("哔哩轻小说搜索请求失败")
     }
 
     private fun biliRequest(url: String, referer: String): okhttp3.Response {
@@ -238,5 +279,11 @@ class Network @Inject constructor() {
     private companion object {
         const val BILI_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+        const val BILI_SEARCH_CONNECT_SECONDS = 8L
+        const val BILI_SEARCH_READ_SECONDS = 15L
+        const val BILI_SEARCH_WRITE_SECONDS = 15L
+        const val BILI_SEARCH_CALL_SECONDS = 25L
+        const val BILI_SEARCH_ATTEMPTS = 2
+        const val BILI_SEARCH_RETRY_DELAY_MS = 250L
     }
 }

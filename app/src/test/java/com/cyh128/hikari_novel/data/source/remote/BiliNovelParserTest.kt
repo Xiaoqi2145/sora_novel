@@ -47,6 +47,33 @@ class BiliNovelParserTest {
     }
 
     @Test
+    fun exactBilinovelSearchResultIsParsedFromDetailPage() {
+        val response = BiliNovelParser.parseSearch(
+            """
+            <html>
+              <head>
+                <meta property="og:image" content="https://www.bilinovel.net/files/article/image/2/2044/2044s.jpg"/>
+                <meta property="og:novel:book_name" content="为美好的世界献上祝福！"/>
+                <meta property="og:url" content="https://www.bilinovel.net/novel/2044.html"/>
+              </head>
+              <body>
+                <div id="bookDetailWrapper">
+                  <div class="module-book-cover"><img class="book-cover" src="/files/article/image/2/2044/2044s.jpg"/></div>
+                  <h1 class="book-title">为美好的世界献上祝福！</h1>
+                </div>
+              </body>
+            </html>
+            """.trimIndent()
+        )
+        assertEquals("bili:2044", response.curPage.single().aid)
+        assertEquals("为美好的世界献上祝福！", response.curPage.single().title)
+        assertEquals(
+            "https://www.bilinovel.net/files/article/image/2/2044/2044s.jpg",
+            response.curPage.single().img
+        )
+    }
+
+    @Test
     fun parsesInfoAndCatalog() {
         val info = BiliNovelParser.parseInfo(
             """
