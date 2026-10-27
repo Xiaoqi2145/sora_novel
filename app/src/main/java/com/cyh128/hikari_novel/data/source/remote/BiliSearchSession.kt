@@ -16,6 +16,10 @@ class BiliSearchSession {
 
     fun get(name: String): String? = values[name]
 
+    fun remove(name: String) {
+        values.remove(name)
+    }
+
     fun without(vararg names: String): String =
         values.filterKeys { it !in names }.entries.joinToString("; ") { "${it.key}=${it.value}" }
 

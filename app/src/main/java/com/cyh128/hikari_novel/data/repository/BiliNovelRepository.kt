@@ -9,6 +9,9 @@ import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
 import com.cyh128.hikari_novel.data.source.remote.Network
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,18 +20,44 @@ class BiliNovelRepository @Inject constructor(
     private val network: Network
 ) {
     private val searchCache = linkedMapOf<String, CachedSearch>()
+    private val catalogCache = linkedMapOf<String, CachedCatalog>()
 
     suspend fun getNovelInfo(url: String): Result<NovelInfo> = request {
-        val html = network.biliGet(BiliNovelParser.canonicalNovelUrl(url))
+        val canonicalUrl = BiliNovelParser.canonicalNovelUrl(url)
+        val html = retryGet(canonicalUrl)
         BiliNovelParser.parseInfo(html, url).copy(
             source = NovelSource.BILINOVEL,
-            sourceUrl = BiliNovelParser.canonicalNovelUrl(url)
+            sourceUrl = canonicalUrl
         )
     }
 
     suspend fun getCatalog(id: String): Result<List<Volume>> = request {
-        val html = network.biliGet(BiliNovelParser.catalogUrl(BiliNovelParser.novelId(id)))
-        BiliNovelParser.parseCatalog(html, BiliNovelParser.novelId(id))
+        val novelId = BiliNovelParser.novelId(id)
+        synchronized(catalogCache) {
+            catalogCache[novelId]
+                ?.takeIf { System.currentTimeMillis() - it.createdAt < CATALOG_CACHE_MS }
+                ?.volumes
+        } ?: run {
+            val html = retryGet(BiliNovelParser.catalogUrl(novelId))
+            val volumes = BiliNovelParser.parseCatalog(html, novelId)
+            synchronized(catalogCache) {
+                catalogCache[novelId] = CachedCatalog(volumes, System.currentTimeMillis())
+                if (catalogCache.size > MAX_CATALOG_CACHE_ENTRIES) {
+                    catalogCache.remove(catalogCache.keys.first())
+                }
+            }
+            volumes
+        }
+    }
+
+    /** Return an already fetched catalog without another network request. */
+    fun cachedCatalog(id: String): List<Volume>? {
+        val novelId = BiliNovelParser.novelId(id)
+        return synchronized(catalogCache) {
+            catalogCache[novelId]
+                ?.takeIf { System.currentTimeMillis() - it.createdAt < CATALOG_CACHE_MS }
+                ?.volumes
+        }
     }
 
     suspend fun getChapter(url: String): Result<ChapterContentResponse> = request {
@@ -43,7 +72,6 @@ class BiliNovelRepository @Inject constructor(
             val page = BiliNovelParser.parseChapter(html, next)
             pages += page
             next = page.nextPageUrl
-            if (next != null) delay(REQUEST_INTERVAL_MS)
         }
         BiliNovelParser.chapterPageToResponse(pages)
     }
@@ -67,8 +95,6 @@ class BiliNovelRepository @Inject constructor(
         }
     }
 
-    suspend fun warmSearch() = network.warmBiliSearch()
-
     /** URL used by the reader for a chapter id in this book. */
     fun chapterUrl(storageId: String, cid: String): String =
         "${BiliNovelParser.DOMAIN}/novel/${NovelSource.remoteId(storageId)}/$cid.html"
@@ -88,7 +114,7 @@ class BiliNovelRepository @Inject constructor(
         var last: Throwable? = null
         for (candidate in BiliNovelParser.imageCandidates(url)) {
             try {
-                return retry { network.biliDownload(candidate) }
+                return network.biliDownload(candidate)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
@@ -98,7 +124,13 @@ class BiliNovelRepository @Inject constructor(
         throw last ?: IllegalStateException("图片下载失败：$url")
     }
 
-    private suspend fun retryGet(url: String): String = retry { network.biliGet(url) }
+    private suspend fun retryGet(url: String): String = try {
+        withTimeout(PAGE_TIMEOUT_MS) {
+            retry { network.biliGet(url) }
+        }
+    } catch (error: TimeoutCancellationException) {
+        throw IOException("哔哩轻小说请求超时", error)
+    }
 
     private suspend fun <T> retry(block: suspend () -> T): T {
         var last: Throwable? = null
@@ -110,7 +142,7 @@ class BiliNovelRepository @Inject constructor(
             } catch (error: Throwable) {
                 last = error
                 if (attempt == MAX_ATTEMPTS) break
-                delay(350L * attempt)
+                kotlinx.coroutines.delay(350L * attempt)
             }
         }
         throw last ?: IllegalStateException("哔哩轻小说请求失败")
@@ -125,15 +157,22 @@ class BiliNovelRepository @Inject constructor(
     }
 
     private companion object {
-        const val MAX_ATTEMPTS = 3
+        const val MAX_ATTEMPTS = 2
+        const val PAGE_TIMEOUT_MS = 42_000L
         const val MAX_PAGES_PER_CHAPTER = 20
-        const val REQUEST_INTERVAL_MS = 250L
         const val SEARCH_CACHE_MS = 5 * 60 * 1000L
         const val MAX_SEARCH_CACHE_ENTRIES = 20
+        const val CATALOG_CACHE_MS = 5 * 60 * 1000L
+        const val MAX_CATALOG_CACHE_ENTRIES = 8
     }
 
     private data class CachedSearch(
         val response: NovelCoverResponse,
+        val createdAt: Long
+    )
+
+    private data class CachedCatalog(
+        val volumes: List<Volume>,
         val createdAt: Long
     )
 }

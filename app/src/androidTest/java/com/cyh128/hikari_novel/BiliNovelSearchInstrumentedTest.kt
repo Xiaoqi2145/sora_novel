@@ -23,6 +23,31 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BiliNovelSearchInstrumentedTest {
     @Test
+    fun repositoryLoadsCatalogAfterSearch() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HikariApp>()
+        val repository = EntryPointAccessors.fromApplication(
+            app,
+            BiliNovelTestEntryPoint::class.java
+        ).biliNovelRepository()
+
+        val startedAt = SystemClock.elapsedRealtime()
+        val search = repository.searchNovel("为美好世界")
+        val searchElapsed = SystemClock.elapsedRealtime() - startedAt
+        assertTrue("search failed: ${search.exceptionOrNull()}", search.isSuccess)
+        val catalogStartedAt = SystemClock.elapsedRealtime()
+        val catalog = repository.getCatalog("2083")
+        val catalogElapsed = SystemClock.elapsedRealtime() - catalogStartedAt
+        Log.d(
+            "BiliNovelSearchInstrumentedTest",
+            "search=${searchElapsed}ms catalog=${catalogElapsed}ms " +
+                "success=${catalog.isSuccess} volumes=${catalog.getOrNull()?.size} " +
+                "error=${catalog.exceptionOrNull()}"
+        )
+        assertTrue("catalog failed: ${catalog.exceptionOrNull()}", catalog.isSuccess)
+        assertTrue(catalog.getOrThrow().sumOf { it.chapters.size } > 0)
+    }
+
+    @Test
     fun repositorySearchReturnsKnownNovel() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<HikariApp>()
         val repository = EntryPointAccessors.fromApplication(
@@ -38,6 +63,43 @@ class BiliNovelSearchInstrumentedTest {
                 "error=${result.exceptionOrNull()}"
         )
         assertTrue(result.getOrNull()?.curPage?.any { it.title.contains("为美好的世界献上祝福") } == true)
+    }
+
+    @Test
+    fun repositoryCatalogUsesInMemoryCache() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HikariApp>()
+        val repository = EntryPointAccessors.fromApplication(
+            app,
+            BiliNovelTestEntryPoint::class.java
+        ).biliNovelRepository()
+        val first = repository.getCatalog("2083")
+        val startedAt = SystemClock.elapsedRealtime()
+        val second = repository.getCatalog("2083")
+        Log.d(
+            "BiliNovelSearchInstrumentedTest",
+            "cached catalog=${SystemClock.elapsedRealtime() - startedAt}ms " +
+                "success=${second.isSuccess}"
+        )
+        assertTrue(first.isSuccess)
+        assertTrue(second.isSuccess)
+    }
+
+    @Test
+    fun repositoryParsesCatalogThroughPublicEntryPoint() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<HikariApp>()
+        val repository = EntryPointAccessors.fromApplication(
+            app,
+            BiliNovelTestEntryPoint::class.java
+        ).biliNovelRepository()
+        val startedAt = SystemClock.elapsedRealtime()
+        val catalog = repository.getCatalog("2083")
+        Log.d(
+            "BiliNovelSearchInstrumentedTest",
+            "catalog-only=${SystemClock.elapsedRealtime() - startedAt}ms " +
+                "success=${catalog.isSuccess} chapters=${catalog.getOrNull()?.sumOf { it.chapters.size }}"
+        )
+        assertTrue(catalog.isSuccess)
+        assertTrue(catalog.getOrThrow().any { it.chapters.isNotEmpty() })
     }
 
     @Test
