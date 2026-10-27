@@ -24,7 +24,13 @@ package com.cyh128.hikari_novel.data.source.remote
  * connection still fails instead of waiting forever.
  */
 object Wenku8Timeouts {
-    const val CONNECT_SECONDS = 10L
-    const val READ_SECONDS = 30L
-    const val WRITE_SECONDS = 20L
+    const val CONNECT_SECONDS = 8L
+    const val READ_SECONDS = 20L
+    const val WRITE_SECONDS = 15L
+
+    /**
+     * Bound the whole call, including DNS and redirects. Without a call
+     * deadline OkHttp can spend one connect/read timeout per address and hop.
+     */
+    const val CALL_SECONDS = 35L
 }

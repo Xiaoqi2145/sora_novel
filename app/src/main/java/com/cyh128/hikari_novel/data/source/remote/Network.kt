@@ -41,6 +41,7 @@ class Network @Inject constructor() {
             .connectionPool(okhttp3.ConnectionPool(4, 30, java.util.concurrent.TimeUnit.SECONDS))
             .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(35, java.util.concurrent.TimeUnit.SECONDS)
             .build()
     }
 
@@ -54,8 +55,10 @@ class Network @Inject constructor() {
             .connectionPool(okhttp3.ConnectionPool(8, 30, java.util.concurrent.TimeUnit.SECONDS))
             .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(35, java.util.concurrent.TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
+            .eventListener(Wenku8CallLogger())
             .build()
     }
 

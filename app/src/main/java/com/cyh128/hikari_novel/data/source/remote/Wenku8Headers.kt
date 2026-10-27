@@ -61,4 +61,7 @@ object Wenku8Headers {
      */
     fun isWebHost(host: String): Boolean =
         host == "www.wenku8.net" || host == "www.wenku8.cc"
+
+    /** Hosts allowed to follow the site's HTTP login redirect. */
+    fun allowsCleartextRedirect(host: String): Boolean = isWebHost(host)
 }

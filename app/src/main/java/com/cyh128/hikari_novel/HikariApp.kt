@@ -78,6 +78,7 @@ class HikariApp : Application() {
             .connectTimeout(Wenku8Timeouts.CONNECT_SECONDS, TimeUnit.SECONDS)
             .readTimeout(Wenku8Timeouts.READ_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(Wenku8Timeouts.WRITE_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(Wenku8Timeouts.CALL_SECONDS, TimeUnit.SECONDS)
             .addInterceptor(Wenku8WebHeadersInterceptor())
             .addInterceptor(Wenku8RetryInterceptor())
             .addInterceptor(CookieInterceptor())
