@@ -36,8 +36,8 @@
     <string name="export_epub_failed">EPUB 导出失败：%1$s</string>
     <string name="open_source_page">打开来源页</string>
     <string name="import_bilinovel">导入哔哩轻小说</string>
-    <string name="import_bilinovel_hint">粘贴 bilinovel.com 或 linovelib.com 的小说网址</string>
-    <string name="import_bilinovel_invalid">请输入有效的小说网址，例如 https://www.bilinovel.com/novel/2207.html</string>
+    <string name="import_bilinovel_hint">粘贴 bilinovel.com、bilinovel.net 或 linovelib.com 的小说网址</string>
+    <string name="import_bilinovel_invalid">请输入有效的小说网址，例如 https://www.bilinovel.net/novel/2207.html</string>
     <string name="bilinovel_source">哔哩轻小说</string>
     <string name="continue_reading">继续阅读</string>
     <string name="chapter_end">本章结束</string>
@@ -177,6 +177,8 @@
 
 
     <string name="search_method">搜索方式</string>
+    <string name="search_source">小说来源</string>
+    <string name="wenku8_source">轻小说文库</string>
     <string name="loading">加载中</string>
     <string name="clear_all_visit_history">清空所有浏览记录</string>
     <string name="user_id">用户id</string>

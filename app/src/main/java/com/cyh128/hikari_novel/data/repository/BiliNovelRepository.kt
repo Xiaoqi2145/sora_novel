@@ -1,6 +1,7 @@
 package com.cyh128.hikari_novel.data.repository
 
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
+import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.Volume
@@ -43,6 +44,10 @@ class BiliNovelRepository @Inject constructor(
             if (next != null) delay(REQUEST_INTERVAL_MS)
         }
         BiliNovelParser.chapterPageToResponse(pages)
+    }
+
+    suspend fun searchNovel(keyword: String): Result<NovelCoverResponse> = request {
+        BiliNovelParser.parseSearch(network.biliSearch(keyword))
     }
 
     /** URL used by the reader for a chapter id in this book. */

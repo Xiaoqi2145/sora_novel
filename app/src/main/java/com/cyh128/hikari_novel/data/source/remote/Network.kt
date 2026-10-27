@@ -11,6 +11,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -62,6 +63,73 @@ class Network @Inject constructor() {
                 response.body?.bytes() ?: error("Empty response body")
             }
         }
+
+    /**
+     * Bilinovel gates POST search behind two cookie checks and a one-time
+     * redeem ticket. Reusing one cookie session is required; otherwise the
+     * search endpoint answers 200 with an empty body.
+     */
+    suspend fun biliSearch(keyword: String): String = withContext(Dispatchers.IO) {
+        val cookies = linkedMapOf("night" to "0")
+
+        fun request(url: String, accept: String, form: FormBody? = null): okhttp3.Response {
+            val builder = Request.Builder()
+                .url(url.toHttpUrlOrNull() ?: error("Invalid URL: $url"))
+                .header("User-Agent", BILI_USER_AGENT)
+                .header("Accept", accept)
+                .header("Accept-Language", "zh-CN,zh;q=0.9")
+                .header("Referer", BiliNovelParser.searchUrl())
+                .header("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+            if (form == null) builder.get() else builder.post(form)
+            val response = biliClient.newCall(builder.build()).execute()
+            response.headers("Set-Cookie").forEach { header ->
+                val pair = header.substringBefore(';')
+                val name = pair.substringBefore('=', "").trim()
+                val value = pair.substringAfter('=', "").trim()
+                if (name.isNotEmpty()) {
+                    if (value.isEmpty()) cookies.remove(name) else cookies[name] = value
+                }
+            }
+            return response
+        }
+
+        request("${BiliNovelParser.searchUrl()}?search_guard=css", "text/css,*/*;q=0.1")
+            .use { response ->
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                response.body?.string()
+            }
+
+        request(
+            "${BiliNovelParser.searchUrl()}?search_guard=js",
+            "application/javascript,*/*;q=0.1"
+        ).use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            val script = response.body?.string().orEmpty()
+            Regex("""jieqiSearchJs=([^;]+)""").find(script)?.groupValues?.get(1)?.let {
+                cookies["jieqiSearchJs"] = it
+            }
+        }
+
+        request(
+            "${BiliNovelParser.searchUrl()}?search_guard=redeem",
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        ).use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            response.body?.string()
+        }
+
+        val form = FormBody.Builder().add("searchkey", keyword).build()
+        request(
+            BiliNovelParser.searchUrl(),
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            form
+        ).use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            response.body?.string().orEmpty().ifBlank {
+                error("哔哩轻小说搜索校验失败，请稍后重试")
+            }
+        }
+    }
 
     private fun biliRequest(url: String, referer: String): okhttp3.Response {
         val parsed = url.toHttpUrlOrNull() ?: error("Invalid URL: $url")

@@ -2,6 +2,8 @@ package com.cyh128.hikari_novel.data.source.remote
 
 import com.cyh128.hikari_novel.data.model.Chapter
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
+import com.cyh128.hikari_novel.data.model.NovelCover
+import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.Volume
@@ -21,6 +23,7 @@ import java.net.URI
 object BiliNovelParser {
     const val DOMAIN = "https://www.bilinovel.net"
     private val novelIdPattern = Regex("""(?:linovelib|bilinovel)\.(?:com|net)/(?:novel|download)/(\d+)""")
+    private val siteNovelIdPattern = Regex("""/(?:novel|download)/(\d+)(?=[/?#]|$)""")
     private val pageUrlPattern = Regex("""url_previous:'(.*?)',url_next:'(.*?)'""")
     private val chapterIdPattern = Regex("""chapterid:'(\d+)'""")
     private val restoreSourcePattern = Regex(
@@ -29,15 +32,18 @@ object BiliNovelParser {
     )
     private val decodeHexPattern = Regex("""\\x([0-9a-fA-F]{2})""")
 
-    fun supportsUrl(url: String): Boolean = novelIdPattern.containsMatchIn(url)
+    fun supportsUrl(url: String): Boolean =
+        novelIdPattern.containsMatchIn(url) || siteNovelIdPattern.containsMatchIn(url)
 
     fun novelId(url: String): String =
-        novelIdPattern.find(url)?.groupValues?.get(1)
+        (novelIdPattern.find(url) ?: siteNovelIdPattern.find(url))?.groupValues?.get(1)
             ?: throw IllegalArgumentException("Unsupported bilinovel URL: $url")
 
     fun canonicalNovelUrl(url: String): String = "$DOMAIN/novel/${novelId(url)}.html"
 
     fun catalogUrl(id: String): String = "$DOMAIN/novel/$id/catalog"
+
+    fun searchUrl(): String = "$DOMAIN/search.html"
 
     fun chapterIdFromUrl(url: String): String =
         Regex("""/novel/\d+/(\d+)(?:_\d+)?\.html""").find(url)?.groupValues?.get(1)
@@ -140,6 +146,34 @@ object BiliNovelParser {
             if (all.isNotEmpty()) volumes += Volume("", all)
         }
         return volumes
+    }
+
+    /**
+     * Parses the first result page of bilinovel's search.
+     *
+     * Paged result URLs are protected by a browser-only guard and currently
+     * answer with an empty body. Expose the server-rendered results from the
+     * POST response instead of advertising pages that cannot be loaded.
+     */
+    fun parseSearch(html: String): NovelCoverResponse {
+        val document = Jsoup.parse(html, DOMAIN)
+        val results = document.select("a[href*=/novel/]")
+            .mapNotNull { link ->
+                val href = link.attr("href")
+                val id = Regex("""/novel/(\d+)""").find(href)?.groupValues?.get(1)
+                    ?: return@mapNotNull null
+                val title = link.selectFirst("h4.book-title")?.text()?.trim().orEmpty()
+                if (title.isEmpty()) return@mapNotNull null
+                NovelCover(
+                    title = title,
+                    img = link.selectFirst("img")?.let(::imageUrl).orEmpty(),
+                    detailUrl = absoluteUrl(DOMAIN, href),
+                    aid = NovelSource.BILINOVEL.storageId(id),
+                    source = NovelSource.BILINOVEL
+                )
+            }
+            .distinctBy { it.aid }
+        return NovelCoverResponse(maxNum = 1, curPage = results)
     }
 
     fun parseChapter(html: String, url: String): BiliChapterPage {

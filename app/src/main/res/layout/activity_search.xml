@@ -54,6 +54,7 @@
           android:layout_marginTop="@dimen/gi_space_lg"
           style="@style/TextAppearance.GalIsland.SectionTitle" />
         <com.google.android.material.chip.ChipGroup
+          android:id="@+id/cg_a_search_mode"
           android:paddingLeft="@dimen/gi_page_inset"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -72,6 +73,34 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/by_author" />
+        </com.google.android.material.chip.ChipGroup>
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/search_source"
+          android:paddingLeft="@dimen/gi_page_inset"
+          android:layout_marginTop="@dimen/gi_space_lg"
+          style="@style/TextAppearance.GalIsland.SectionTitle" />
+        <com.google.android.material.chip.ChipGroup
+          android:id="@+id/cg_a_search_source"
+          android:paddingLeft="@dimen/gi_page_inset"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          app:checkedChip="@id/c_a_search_source_wenku8"
+          app:selectionRequired="true"
+          app:singleSelection="true">
+          <com.google.android.material.chip.Chip
+            android:id="@+id/c_a_search_source_wenku8"
+            style="@style/Widget.GalIsland.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/wenku8_source" />
+          <com.google.android.material.chip.Chip
+            android:id="@+id/c_a_search_source_bili"
+            style="@style/Widget.GalIsland.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/bilinovel_source" />
         </com.google.android.material.chip.ChipGroup>
         <com.google.android.material.button.MaterialButton
           android:id="@+id/b_a_search_import_bilinovel"

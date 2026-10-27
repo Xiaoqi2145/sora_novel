@@ -10,11 +10,40 @@ class BiliNovelParserTest {
     @Test
     fun recognizesBilinovelAndLinovelibUrls() {
         assertTrue(BiliNovelParser.supportsUrl("https://www.bilinovel.com/novel/2207.html"))
+        assertTrue(BiliNovelParser.supportsUrl("https://www.bilinovel.net/novel/2207.html"))
         assertTrue(BiliNovelParser.supportsUrl("https://www.linovelib.com/novel/2207/catalog"))
         assertFalse(BiliNovelParser.supportsUrl("https://www.bilibili.com/read/cv123"))
         assertEquals("2207", BiliNovelParser.novelId("https://www.linovelib.com/novel/2207.html"))
         assertEquals("bili:2207", NovelSource.BILINOVEL.storageId("2207"))
         assertEquals("2207", NovelSource.remoteId("bili:2207"))
+    }
+
+    @Test
+    fun parsesSearchResultsWithSourceAwareIds() {
+        val response = BiliNovelParser.parseSearch(
+            """
+            <ol class="book-ol book-ol-normal">
+              <li class="book-li">
+                <a href="/novel/5480.html" class="book-layout">
+                  <div class="book-cover">
+                    <img src="/placeholder.svg" data-src="/files/article/image/5/5480/5480s.jpg"/>
+                  </div>
+                  <div class="book-cell">
+                    <h4 class="book-title">测试搜索结果</h4>
+                  </div>
+                </a>
+              </li>
+            </ol>
+            """.trimIndent()
+        )
+        assertEquals(1, response.maxNum)
+        assertEquals("bili:5480", response.curPage.single().aid)
+        assertEquals("测试搜索结果", response.curPage.single().title)
+        assertEquals(
+            "https://www.bilinovel.net/files/article/image/5/5480/5480s.jpg",
+            response.curPage.single().img
+        )
+        assertEquals(NovelSource.BILINOVEL, response.curPage.single().source)
     }
 
     @Test

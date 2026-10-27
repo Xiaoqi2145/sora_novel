@@ -10,8 +10,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
-import com.cyh128.hikari_novel.data.model.SearchMode
 import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.model.SearchMode
+import com.cyh128.hikari_novel.data.model.SearchSource
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
 import com.cyh128.hikari_novel.databinding.ActivitySearchBinding
 import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
@@ -144,6 +145,13 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                 }
                 .show()
         }
+
+        binding.cgASearchSource.setOnCheckedStateChangeListener { _, checkedIds ->
+            val isBili = checkedIds.contains(R.id.c_a_search_source_bili)
+            binding.cgASearchMode.isEnabled = !isBili
+            binding.cASearchByNovelTitle.isEnabled = !isBili
+            binding.cASearchByAuthor.isEnabled = !isBili
+        }
     }
 
     fun search(keyword: String) {
@@ -158,6 +166,8 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         viewModel.keyword = keyword
         viewModel.searchMode =
             if (this.binding.cASearchByNovelTitle.isChecked) SearchMode.TITLE else SearchMode.AUTHOR
+        viewModel.searchSource =
+            if (binding.cASearchSourceBili.isChecked) SearchSource.BILINOVEL else SearchSource.WENKU8
         viewModel.getData(true)
 
         hideSoftInput()

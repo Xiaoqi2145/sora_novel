@@ -7,7 +7,9 @@ import com.cyh128.hikari_novel.data.model.InFiveSecondException
 import com.cyh128.hikari_novel.data.model.NetworkException
 import com.cyh128.hikari_novel.data.model.NovelCover
 import com.cyh128.hikari_novel.data.model.SearchMode
+import com.cyh128.hikari_novel.data.model.SearchSource
 import com.cyh128.hikari_novel.data.repository.AppRepository
+import com.cyh128.hikari_novel.data.repository.BiliNovelRepository
 import com.cyh128.hikari_novel.data.repository.SearchHistoryRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
@@ -21,6 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val wenku8Repository: Wenku8Repository,
+    private val biliNovelRepository: BiliNovelRepository,
     private val appRepository: AppRepository,
     private val searchHistoryRepository: SearchHistoryRepository
 ) : ViewModel() {
@@ -35,6 +38,7 @@ class SearchViewModel @Inject constructor(
 
     lateinit var keyword: String //搜索词
     lateinit var searchMode: SearchMode //搜索模式 标题或作者
+    var searchSource: SearchSource = SearchSource.WENKU8
 
     fun getData(isInit: Boolean) {
         viewModelScope.launch {
@@ -44,16 +48,20 @@ class SearchViewModel @Inject constructor(
                 currentIndex = 0
             }
             ++currentIndex
-            when (searchMode) {
-                SearchMode.TITLE -> wenku8Repository.searchNovelByTitle(
-                    keyword.urlEncode(),
-                    currentIndex
-                )
+            when (searchSource) {
+                SearchSource.WENKU8 -> when (searchMode) {
+                    SearchMode.TITLE -> wenku8Repository.searchNovelByTitle(
+                        keyword.urlEncode(),
+                        currentIndex
+                    )
 
-                SearchMode.AUTHOR -> wenku8Repository.searchNovelByAuthor(
-                    keyword.urlEncode(),
-                    currentIndex
-                )
+                    SearchMode.AUTHOR -> wenku8Repository.searchNovelByAuthor(
+                        keyword.urlEncode(),
+                        currentIndex
+                    )
+                }
+
+                SearchSource.BILINOVEL -> biliNovelRepository.searchNovel(keyword)
             }.onSuccess { success ->
                 if (success.curPage.isEmpty()) {
                     sendEvent(Event.SearchResultEmptyEvent, "event_search_activity")
@@ -75,6 +83,11 @@ class SearchViewModel @Inject constructor(
                     }
 
                     is NetworkException -> {
+                        sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_activity")
+                        sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_content_fragment")
+                    }
+
+                    else -> {
                         sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_activity")
                         sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_content_fragment")
                     }
