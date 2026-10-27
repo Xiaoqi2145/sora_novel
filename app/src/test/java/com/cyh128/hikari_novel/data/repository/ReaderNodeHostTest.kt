@@ -5,24 +5,21 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * The one-shot repair of a node host that was forced onto the blocked host.
- *
- * The removed `getWenku8Node()` rewrite persisted `www.wenku8.cc` into every
- * install that had ever used `.net`, so the repair has to recognise exactly that
- * value and leave everything else alone. Pinned here so the rule cannot drift
- * into rewriting a host the user chose on purpose.
- */
 class ReaderNodeHostTest {
 
     @Test
-    fun theForcedHostIsRepaired() {
-        assertEquals(ReaderNodeHost.WORKING, ReaderNodeHost.migrate(ReaderNodeHost.BLOCKED))
+    fun theDefaultHostIsLeftAlone() {
+        assertEquals(ReaderNodeHost.WORKING, ReaderNodeHost.migrate(ReaderNodeHost.WORKING))
     }
 
     @Test
-    fun theWorkingHostIsLeftAlone() {
-        assertEquals(ReaderNodeHost.WORKING, ReaderNodeHost.migrate(ReaderNodeHost.WORKING))
+    fun theOldSlowDefaultMovesToTheFastHost() {
+        assertEquals(ReaderNodeHost.WORKING, ReaderNodeHost.migrateDefault(ReaderNodeHost.FALLBACK))
+        assertEquals(ReaderNodeHost.WORKING, ReaderNodeHost.migrateDefault(""))
+        assertEquals(
+            "www.example.invalid",
+            ReaderNodeHost.migrateDefault("www.example.invalid")
+        )
     }
 
     @Test
@@ -41,7 +38,7 @@ class ReaderNodeHostTest {
     @Test
     fun theDefaultHostIsTheOneThatServesRequests() {
         assertTrue(ReaderNodeHost.isWorking(ReaderNodeHost.WORKING))
-        assertFalse(ReaderNodeHost.isWorking(ReaderNodeHost.BLOCKED))
+        assertFalse(ReaderNodeHost.isWorking(ReaderNodeHost.FALLBACK))
         assertFalse(ReaderNodeHost.isWorking(null))
     }
 }

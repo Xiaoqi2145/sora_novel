@@ -146,7 +146,6 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             binding.cgASearchMode.isEnabled = !isBili
             binding.cASearchByNovelTitle.isEnabled = !isBili
             binding.cASearchByAuthor.isEnabled = !isBili
-            if (isBili) viewModel.warmBiliSearch()
         }
     }
 
@@ -157,13 +156,12 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             return
         }
 
-        showLoadingScreen()
-
         viewModel.keyword = keyword
         viewModel.searchMode =
             if (this.binding.cASearchByNovelTitle.isChecked) SearchMode.TITLE else SearchMode.AUTHOR
         viewModel.searchSource =
             if (binding.cASearchSourceBili.isChecked) SearchSource.BILINOVEL else SearchSource.WENKU8
+        showLoadingScreen()
         viewModel.getData(true)
 
         hideSoftInput()

@@ -141,12 +141,7 @@
     <item name="android:textColor">?attr/colorOnSurface</item>
     <item name="android:letterSpacing">0</item>
   </style>
-  <!-- 小说卡片标题：紧凑 14sp，允许卡片布局显示两行。 -->
-  <style name="TextAppearance.GalIsland.NovelTitle" parent="TextAppearance.Material3.BodyMedium">
-    <item name="android:textSize">@dimen/gi_text_card_title</item>
-    <item name="android:textColor">?attr/colorOnSurface</item>
-    <item name="android:letterSpacing">0</item>
-  </style>
+  <!-- 小说卡片标题统一使用 TextAppearance.GalIsland.NovelCards.Title（紧凑 14sp）。 -->
   <!-- 列表主标题（目录/章节） -->
   <style name="TextAppearance.GalIsland.ListTitle" parent="TextAppearance.Material3.BodyMedium">
     <item name="android:textSize">@dimen/gi_text_list_title</item>

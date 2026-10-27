@@ -146,7 +146,6 @@ class HikariApp : Application() {
                 builder.header("User-Agent", Wenku8Headers.USER_AGENT)
             }
             if (Wenku8Headers.isWebHost(request.url.host)) {
-                builder.header("Accept-Encoding", Wenku8Headers.ACCEPT_ENCODING)
                 if (request.header("Referer") == null) {
                     builder.header("Referer", Wenku8WebUrls.refererFor(request.url.host))
                 }

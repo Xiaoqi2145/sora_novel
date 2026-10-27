@@ -26,8 +26,13 @@ class Wenku8ChapterRemoteSource @Inject constructor(
         if (NovelSource.fromStorageId(ref.aid) != NovelSource.BILINOVEL) {
             return repository.getNovelContent(ref.aid, ref.cid)
         }
-        return biliRepository.getChapter(biliRepository.chapterUrl(ref.aid, ref.cid))
+        return loadBiliChapter(ref)
     }
+
+    suspend fun downloadBiliImage(url: String): ByteArray = biliRepository.downloadImage(url)
+
+    suspend fun loadBiliChapter(ref: ChapterRef): Result<ChapterContentResponse> =
+        biliRepository.getChapter(biliRepository.chapterUrl(ref.aid, ref.cid))
 }
 
 /** Chapter loading abstraction kept independent from Android UI. */

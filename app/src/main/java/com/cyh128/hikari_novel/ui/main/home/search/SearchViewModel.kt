@@ -122,12 +122,6 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    fun warmBiliSearch() {
-        viewModelScope.launch(Dispatchers.IO) {
-            biliNovelRepository.warmSearch()
-        }
-    }
-
     fun haveMore() = maxNum == null || currentIndex < maxNum!!
 
     fun getSearchHistory() {

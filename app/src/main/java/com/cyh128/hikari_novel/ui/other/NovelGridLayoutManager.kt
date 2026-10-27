@@ -7,7 +7,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
 /** Uses the actual list width, including split-screen and list insets. */
-class NovelGridLayoutManager(private val context: Context) : GridLayoutManager(context, 2) {
+class NovelGridLayoutManager(private val context: Context) : GridLayoutManager(context, NovelGridSpanPolicy.PHONE_SPAN_COUNT) {
     override fun onMeasure(
         recycler: RecyclerView.Recycler,
         state: RecyclerView.State,

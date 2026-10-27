@@ -59,29 +59,34 @@ class AppConfig @Inject constructor() {
     /**
      * Which wenku8 web host to talk to: `www.wenku8.net` or `www.wenku8.cc`.
      *
-     * Defaults to `.net`. `.cc` is answered with a Cloudflare challenge that the
-     * app cannot pass (see [com.cyh128.hikari_novel.data.source.remote.Wenku8Headers]),
-     * so a fresh install has to land on a host that serves requests.
+     * Defaults to `.cc`, which currently answers from the direct origin. `.net`
+     * remains available as the Cloudflare edge fallback.
      */
     var node: String
-        get() = cursor.decodeString("node", "www.wenku8.net")!!
+        get() = cursor.decodeString("node", "www.wenku8.cc")!!
         set(value) {
             cursor.encode("node", value)
         }
 
-    /**
-     * Whether the one-shot node repair has run.
-     *
-     * Older builds forced `www.wenku8.net` back to `www.wenku8.cc` on every read
-     * and *persisted* that substitution, so an install that had ever used `.net`
-     * has `.cc` in storage — the host that now answers 403. The repair runs once
-     * at startup (see `Wenku8Repository.migrateForcedNodeHost`) and is recorded
-     * here so a user who deliberately switches back to `.cc` keeps that choice.
-     */
+    /** Whether the historical node migration has been recorded. */
     var hasMigratedNodeHost: Boolean
         get() = cursor.decodeBool("has_migrated_node_host", false)
         set(value) {
             cursor.encode("has_migrated_node_host", value)
+        }
+
+    /** Whether the fast-host default migration has been recorded. */
+    var hasMigratedFastNodeHost: Boolean
+        get() = cursor.decodeBool("has_migrated_fast_node_host", false)
+        set(value) {
+            cursor.encode("has_migrated_fast_node_host", value)
+        }
+
+    /** Set when the user explicitly picks a node in settings. */
+    var hasChosenNodeHost: Boolean
+        get() = cursor.decodeBool("has_chosen_node_host", false)
+        set(value) {
+            cursor.encode("has_chosen_node_host", value)
         }
 
     var language: Int

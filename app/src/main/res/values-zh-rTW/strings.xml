@@ -7,6 +7,11 @@
     <string name="bookshelf">書架</string>
     <string name="more">更多</string>
     <string name="login">登入</string>
+    <string name="login_required">需要登入</string>
+    <string name="login_required_action">此功能需要登入輕小說文庫帳號。</string>
+    <string name="login_required_bookshelf">雲端書架同步與編輯需要登入輕小說文庫帳號；本地下載仍可直接使用。</string>
+    <string name="login_required_account">登入後可查看帳戶資訊、簽到並同步雲端書架。</string>
+    <string name="not_logged_in">尚未登入</string>
     <string name="wenku8_username">Wenku8用戶名</string>
     <string name="wenku8_password">Wenku8密碼</string>
     <string name="remember_me">記住我</string>

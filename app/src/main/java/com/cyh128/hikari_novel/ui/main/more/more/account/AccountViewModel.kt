@@ -22,6 +22,8 @@ class AccountViewModel @Inject constructor(
 ) : ViewModel() {
     lateinit var userInfo: UserInfo
 
+    fun isLoggedIn() = wenku8Repository.hasStoredLogin()
+
     fun getUserInfo() {
         viewModelScope.launch(Dispatchers.IO) {
             wenku8Repository.getUserInfo()
@@ -39,10 +41,7 @@ class AccountViewModel @Inject constructor(
         // The MMKV copy and the OkHttp cookie jar are separate stores; clearing
         // only the former leaves the previous session on disk.
         wenku8CookieJar.clear()
-        wenku8Repository.username = null
-        wenku8Repository.password = null
-        wenku8Repository.expDate = null
-        wenku8Repository.cookie = null
+        wenku8Repository.clearLoginInfo()
     }
 
     fun signIn() {

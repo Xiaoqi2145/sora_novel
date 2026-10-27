@@ -39,6 +39,8 @@
 - 卡片描边：1dp
 - 卡片 elevation：0dp
 - 小说封面比例：4:5
+- 小说网格列数（`NovelGridSpanPolicy`）：手机默认 3 列，包含常见 320–412dp 屏幕；
+  仅在极窄分屏、内容宽度低于 288dp 时退到 2 列。平板按 152dp 最小单元自适应，范围 2–8 列。
 
 所有尺寸必须来自 `app/src/main/res/values/dimens.xml`，布局和 drawable 不得新增硬编码视觉尺寸。
 

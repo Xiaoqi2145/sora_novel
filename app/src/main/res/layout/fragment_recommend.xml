@@ -23,12 +23,16 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:orientation="vertical"
-          android:padding="@dimen/gi_space_inset">
+          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
+          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
           <TextView
             android:id="@+id/tv_f_recommend_title_1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="@dimen/gi_space_sm"
+            android:paddingTop="@dimen/gi_space_sm"
+            android:paddingBottom="@dimen/gi_space_sm"
+            android:paddingLeft="@dimen/gi_space_xs"
+            android:paddingRight="@dimen/gi_space_xs"
             android:textStyle="bold"
             tools:text="block1"
             style="@style/TextAppearance.GalIsland.SheetTitle" />
@@ -44,12 +48,16 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:orientation="vertical"
-          android:padding="@dimen/gi_space_inset">
+          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
+          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
           <TextView
             android:id="@+id/tv_f_recommend_title_2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="@dimen/gi_space_sm"
+            android:paddingTop="@dimen/gi_space_sm"
+            android:paddingBottom="@dimen/gi_space_sm"
+            android:paddingLeft="@dimen/gi_space_xs"
+            android:paddingRight="@dimen/gi_space_xs"
             android:textStyle="bold"
             tools:text="block2"
             style="@style/TextAppearance.GalIsland.SheetTitle" />
@@ -65,12 +73,16 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:orientation="vertical"
-          android:padding="@dimen/gi_space_inset">
+          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
+          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
           <TextView
             android:id="@+id/tv_f_recommend_title_3"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="@dimen/gi_space_sm"
+            android:paddingTop="@dimen/gi_space_sm"
+            android:paddingBottom="@dimen/gi_space_sm"
+            android:paddingLeft="@dimen/gi_space_xs"
+            android:paddingRight="@dimen/gi_space_xs"
             android:textStyle="bold"
             tools:text="block3"
             style="@style/TextAppearance.GalIsland.SheetTitle" />
@@ -86,12 +98,16 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:orientation="vertical"
-          android:padding="@dimen/gi_space_inset">
+          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
+          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
           <TextView
             android:id="@+id/tv_f_recommend_title_4"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="@dimen/gi_space_sm"
+            android:paddingTop="@dimen/gi_space_sm"
+            android:paddingBottom="@dimen/gi_space_sm"
+            android:paddingLeft="@dimen/gi_space_xs"
+            android:paddingRight="@dimen/gi_space_xs"
             android:textStyle="bold"
             tools:text="block4"
             style="@style/TextAppearance.GalIsland.SheetTitle" />
@@ -107,12 +123,16 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:orientation="vertical"
-          android:padding="@dimen/gi_space_inset">
+          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
+          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
           <TextView
             android:id="@+id/tv_f_recommend_title_5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/gi_space_sm"
+            android:paddingTop="@dimen/gi_space_sm"
+            android:paddingBottom="@dimen/gi_space_sm"
+            android:paddingLeft="@dimen/gi_space_xs"
+            android:paddingRight="@dimen/gi_space_xs"
             android:textStyle="bold"
             tools:text="block5"
             style="@style/TextAppearance.GalIsland.SheetTitle" />

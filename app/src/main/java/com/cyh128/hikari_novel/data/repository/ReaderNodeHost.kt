@@ -1,42 +1,34 @@
 package com.cyh128.hikari_novel.data.repository
 
-/**
- * Which wenku8 host the app talks to, and how a stored value is repaired.
- *
- * The two hosts are not interchangeable, which is what makes this worth its own
- * type: `.cc` answers with a Cloudflare challenge (HTTP 403, `Cf-Mitigated:
- * challenge`) that an OkHttp client cannot pass, while `.net` still serves the
- * flow — provided the request carries the official app's User-Agent (see
- * `com.cyh128.hikari_novel.data.source.remote.Wenku8Headers`). A stored value
- * therefore decides whether the app works at all.
- *
- * The repair is a pure function so the rule is testable without MMKV; the
- * repository applies it once at startup.
- */
+/** Which wenku8 web host to try first, and which host follows on failure. */
 object ReaderNodeHost {
 
-    /** The host that serves requests. */
-    const val WORKING = "www.wenku8.net"
+    /** The current default host, measured faster from the app network. */
+    const val WORKING = "www.wenku8.cc"
 
-    /**
-     * The host the removed rewrite forced every install onto.
-     *
-     * Kept as a named constant because the migration has to recognise exactly
-     * this value: any other stored host is the user's own choice and is left
-     * alone.
-     */
+    /** The Cloudflare edge host, kept as a fallback. */
+    const val FALLBACK = "www.wenku8.net"
+
+    /** Kept for the settings migration in older installs. */
     const val BLOCKED = "www.wenku8.cc"
 
-    /**
-     * The host to store, given whatever is stored now.
-     *
-     * Only [BLOCKED] is rewritten. A user who deliberately picked the other host
-     * keeps it, and an empty or unknown value is left for the default to handle
-     * rather than being silently overwritten here.
-     */
-    fun migrate(stored: String?): String =
-        if (stored == BLOCKED) WORKING else stored.orEmpty()
+    fun migrate(stored: String?): String = stored.orEmpty()
+
+    /** Move installs that still have the old slow default onto the fast host. */
+    fun migrateDefault(stored: String?): String =
+        if (stored.isNullOrBlank() || stored == FALLBACK) WORKING else stored
 
     /** True when [host] is the one that serves requests. */
     fun isWorking(host: String?): Boolean = host == WORKING
+
+    /** Ordered hosts for a request: the preference first, then the other host. */
+    fun candidates(preferred: String?): List<String> {
+        val first = preferred?.takeIf(::isWebHost)
+            ?: preferred?.takeIf { it.isNotBlank() }
+            ?: WORKING
+        return listOf(first, WORKING, FALLBACK).distinct()
+    }
+
+    private fun isWebHost(host: String): Boolean =
+        host == WORKING || host == FALLBACK
 }

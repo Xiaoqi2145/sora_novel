@@ -14,6 +14,7 @@ class BiliNovelParserTest {
         assertTrue(BiliNovelParser.supportsUrl("https://www.linovelib.com/novel/2207/catalog"))
         assertFalse(BiliNovelParser.supportsUrl("https://www.bilibili.com/read/cv123"))
         assertEquals("2207", BiliNovelParser.novelId("https://www.linovelib.com/novel/2207.html"))
+        assertEquals("2207", BiliNovelParser.novelId("2207"))
         assertEquals("bili:2207", NovelSource.BILINOVEL.storageId("2207"))
         assertEquals("2207", NovelSource.remoteId("bili:2207"))
     }

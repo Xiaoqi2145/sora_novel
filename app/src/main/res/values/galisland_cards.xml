@@ -4,6 +4,8 @@
     <dimen name="galisland_novel_card_gutter">@dimen/gi_card_margin</dimen>
     <dimen name="galisland_novel_card_content_padding">@dimen/gi_space_xs</dimen>
     <dimen name="galisland_novel_card_page_inset">@dimen/gi_page_inset</dimen>
+    <!-- 所有小说网格宿主（书架、列表、推荐分区）共用的左右内边距，保证封面与页面文字对齐。 -->
+    <dimen name="galisland_novel_grid_page_inset">@dimen/gi_page_inset</dimen>
     <dimen name="galisland_novel_card_vertical_gap">@dimen/gi_space_sm</dimen>
     <dimen name="galisland_novel_selection_size">@dimen/gi_selection_size</dimen>
     <dimen name="galisland_novel_selection_icon_size">@dimen/gi_control_icon</dimen>

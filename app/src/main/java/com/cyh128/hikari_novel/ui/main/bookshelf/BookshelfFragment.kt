@@ -13,6 +13,7 @@ import com.cyh128.hikari_novel.base.BaseFragment
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.databinding.FragmentBookshelfBinding
 import com.cyh128.hikari_novel.ui.main.bookshelf.search.BookshelfSearchActivity
+import com.cyh128.hikari_novel.ui.splash.LoginActivity
 import com.cyh128.hikari_novel.util.startActivity
 import com.drake.channel.receiveEvent
 import com.drake.channel.sendEvent
@@ -52,6 +53,12 @@ class BookshelfFragment : BaseFragment<FragmentBookshelfBinding>() {
                     Toast.makeText(context, getString(R.string.sync_completed), Toast.LENGTH_SHORT).show()
                     syncingDialog?.dismiss()
                     syncingDialog = null
+                }
+
+                Event.LoginRequiredEvent -> {
+                    syncingDialog?.dismiss()
+                    syncingDialog = null
+                    showLoginRequired()
                 }
 
                 is Event.NetworkErrorEvent -> {
@@ -102,11 +109,19 @@ class BookshelfFragment : BaseFragment<FragmentBookshelfBinding>() {
                 }
 
                 R.id.menu_f_bookshelf_edit -> {
+                    if (!viewModel.isLoggedIn()) {
+                        showLoginRequired()
+                        return@setOnMenuItemClickListener true
+                    }
                     sendEvent(Event.EditBookshelfEvent, "event_bookshelf_list_fragment")
                     true
                 }
 
                 R.id.menu_f_bookshelf_sync -> {
+                    if (!viewModel.isLoggedIn()) {
+                        showLoginRequired()
+                        return@setOnMenuItemClickListener true
+                    }
                     syncingDialog = MaterialAlertDialogBuilder(requireActivity())
                         .setTitle(R.string.sync)
                         .setMessage(getString(R.string.sync_tip))
@@ -150,6 +165,17 @@ class BookshelfFragment : BaseFragment<FragmentBookshelfBinding>() {
                 else -> throw IllegalArgumentException()
             }
         }
+    }
+
+    private fun showLoginRequired() {
+        MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(R.string.login_required)
+            .setMessage(R.string.login_required_bookshelf)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.login) { _, _ ->
+                startActivity<LoginActivity>()
+            }
+            .show()
     }
 
     fun setSelectionToolbar(value: Boolean) {

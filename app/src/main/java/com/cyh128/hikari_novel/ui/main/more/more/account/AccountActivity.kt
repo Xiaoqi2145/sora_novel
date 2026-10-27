@@ -2,6 +2,7 @@ package com.cyh128.hikari_novel.ui.main.more.more.account
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
@@ -28,6 +29,11 @@ class AccountActivity : BaseActivity<ActivityAccountBinding>() {
         binding.tbAAccount.setNavigationOnClickListener { finish() }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        if (!viewModel.isLoggedIn()) {
+            showLoggedOut()
+            return
+        }
 
         binding.bAAccount.setOnClickListener {
             viewModel.clearLoginInfo()
@@ -96,6 +102,34 @@ class AccountActivity : BaseActivity<ActivityAccountBinding>() {
         }
 
         viewModel.getUserInfo()
+    }
+
+    private fun showLoggedOut() {
+        binding.ivAAccount.setImageResource(R.drawable.ic_person)
+        binding.bAAccountSignIn.visibility = View.GONE
+        binding.bAAccount.visibility = View.GONE
+        listOf(
+            binding.tvAAccountUserId,
+            binding.tvAAccountUsername,
+            binding.tvAAccountLevel,
+            binding.tvAAccountEmail,
+            binding.tvAAccountRegisterDate,
+            binding.tvAAccountContribution,
+            binding.tvAAccountExperience,
+            binding.tvAAccountCurrentPoint,
+            binding.tvAAccountMaxBookshelfNumber,
+            binding.tvAAccountDailyMaxRecommendNumber
+        ).forEach { it.text = "-" }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.not_logged_in)
+            .setMessage(R.string.login_required_account)
+            .setNegativeButton(R.string.cancel) { _, _ -> finish() }
+            .setPositiveButton(R.string.login) { _, _ ->
+                startActivity<LoginActivity>()
+                finish()
+            }
+            .setCancelable(false)
+            .show()
     }
 
     private fun setView(userInfo: UserInfo) {

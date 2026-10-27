@@ -9,6 +9,11 @@
     <string name="bookshelf">书架</string>
     <string name="more">更多</string>
     <string name="login">登录</string>
+    <string name="login_required">需要登录</string>
+    <string name="login_required_action">该功能需要登录轻小说文库账号。</string>
+    <string name="login_required_bookshelf">云书架同步和编辑需要登录轻小说文库账号；本地下载仍可直接使用。</string>
+    <string name="login_required_account">登录后可查看账户信息、签到并同步云书架。</string>
+    <string name="not_logged_in">尚未登录</string>
     <string name="wenku8_username">Wenku8用户名</string>
     <string name="wenku8_password">Wenku8密码</string>
     <string name="remember_me">记住我</string>

@@ -15,8 +15,8 @@
       android:id="@+id/rv_f_novel_list"
       android:layout_width="match_parent"
       android:layout_height="match_parent"
-      android:paddingLeft="@dimen/gi_space_inset"
-      android:paddingRight="@dimen/gi_space_inset"
+      android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
+      android:paddingRight="@dimen/galisland_novel_grid_page_inset"
       tools:listitem="@layout/item_novel_cover_grid" />
   </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 </com.cyh128.hikari_novel.ui.other.LibrarySurfaceLayout>

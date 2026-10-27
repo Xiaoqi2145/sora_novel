@@ -5,6 +5,7 @@ import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.Volume
+import com.cyh128.hikari_novel.data.source.remote.BiliHttpException
 import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
 import com.cyh128.hikari_novel.data.source.remote.Network
 import kotlinx.coroutines.CancellationException
@@ -24,7 +25,7 @@ class BiliNovelRepository @Inject constructor(
 
     suspend fun getNovelInfo(url: String): Result<NovelInfo> = request {
         val canonicalUrl = BiliNovelParser.canonicalNovelUrl(url)
-        val html = retryGet(canonicalUrl)
+        val html = retryGet(canonicalUrl, BiliNovelParser.DOMAIN)
         BiliNovelParser.parseInfo(html, url).copy(
             source = NovelSource.BILINOVEL,
             sourceUrl = canonicalUrl
@@ -38,7 +39,8 @@ class BiliNovelRepository @Inject constructor(
                 ?.takeIf { System.currentTimeMillis() - it.createdAt < CATALOG_CACHE_MS }
                 ?.volumes
         } ?: run {
-            val html = retryGet(BiliNovelParser.catalogUrl(novelId))
+            val catalogUrl = BiliNovelParser.catalogUrl(novelId)
+            val html = retryGet(catalogUrl, BiliNovelParser.canonicalNovelUrl(novelId))
             val volumes = BiliNovelParser.parseCatalog(html, novelId)
             synchronized(catalogCache) {
                 catalogCache[novelId] = CachedCatalog(volumes, System.currentTimeMillis())
@@ -63,14 +65,17 @@ class BiliNovelRepository @Inject constructor(
     suspend fun getChapter(url: String): Result<ChapterContentResponse> = request {
         val pages = mutableListOf<BiliNovelParser.BiliChapterPage>()
         var next: String? = url
+        var referer = BiliNovelParser.catalogUrl(BiliNovelParser.novelId(url))
         var pageCount = 0
         while (!next.isNullOrBlank()) {
             if (++pageCount > MAX_PAGES_PER_CHAPTER) {
                 error("章节分页过多，已停止下载")
             }
-            val html = retryGet(next)
-            val page = BiliNovelParser.parseChapter(html, next)
+            val currentUrl = next
+            val html = retryGet(currentUrl, referer)
+            val page = BiliNovelParser.parseChapter(html, currentUrl)
             pages += page
+            referer = currentUrl
             next = page.nextPageUrl
         }
         BiliNovelParser.chapterPageToResponse(pages)
@@ -124,9 +129,9 @@ class BiliNovelRepository @Inject constructor(
         throw last ?: IllegalStateException("图片下载失败：$url")
     }
 
-    private suspend fun retryGet(url: String): String = try {
+    private suspend fun retryGet(url: String, referer: String): String = try {
         withTimeout(PAGE_TIMEOUT_MS) {
-            retry { network.biliGet(url) }
+            retry { network.biliGet(url, referer) }
         }
     } catch (error: TimeoutCancellationException) {
         throw IOException("哔哩轻小说请求超时", error)
@@ -142,7 +147,13 @@ class BiliNovelRepository @Inject constructor(
             } catch (error: Throwable) {
                 last = error
                 if (attempt == MAX_ATTEMPTS) break
-                kotlinx.coroutines.delay(350L * attempt)
+                val waitMillis = if (error is BiliHttpException) {
+                    error.retryAfterMillis?.coerceIn(500L, 4_000L)
+                        ?: 750L * attempt
+                } else {
+                    350L * attempt
+                }
+                kotlinx.coroutines.delay(waitMillis)
             }
         }
         throw last ?: IllegalStateException("哔哩轻小说请求失败")

@@ -4,10 +4,12 @@ import android.content.Context
 import com.cyh128.hikari_novel.data.model.CachedChapter
 import com.cyh128.hikari_novel.data.model.ChapterRef
 import com.cyh128.hikari_novel.data.model.ContentSource
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.ReaderAnchor
 import com.cyh128.hikari_novel.data.model.ReaderOrientation
 import com.cyh128.hikari_novel.data.repository.reader.ChapterCache
 import com.cyh128.hikari_novel.data.repository.reader.ChapterLoader
+import com.cyh128.hikari_novel.data.repository.reader.ChapterRemoteSource
 import com.cyh128.hikari_novel.data.repository.reader.ChapterPrefetcher
 import com.cyh128.hikari_novel.data.repository.reader.DefaultChapterLoader
 import com.cyh128.hikari_novel.data.repository.reader.DefaultChapterPrefetcher
@@ -52,6 +54,7 @@ class ReaderRepository @Inject constructor(
     private val chapterPrefetcher: ChapterPrefetcher,
     private val dao: ReaderDao,
     private val network: Network,
+    private val chapterRemoteSource: ChapterRemoteSource,
     @ApplicationContext private val context: Context
 ) {
     /**
@@ -79,6 +82,10 @@ class ReaderRepository @Inject constructor(
         ),
         dao = dao,
         network = network,
+        chapterRemoteSource = Wenku8ChapterRemoteSource(
+            wenku8Repository,
+            BiliNovelRepository(network)
+        ),
         context = context
     )
 
@@ -338,7 +345,7 @@ class ReaderRepository @Inject constructor(
                         val target = File(directory, "image_$index")
                         val temporary = File(directory, "image_$index.tmp")
                         try {
-                            temporary.writeBytes(network.downloadBytes(url))
+                            temporary.writeBytes(downloadImageBytes(url, chapter.ref.aid))
                             if (target.exists()) target.delete()
                             check(temporary.renameTo(target)) { "Unable to finalize image download" }
                             target.absolutePath
@@ -349,6 +356,15 @@ class ReaderRepository @Inject constructor(
                     }
                 }.awaitAll()
             }
+        }
+
+    private suspend fun downloadImageBytes(url: String, aid: String): ByteArray =
+        if (NovelSource.fromStorageId(aid) == NovelSource.BILINOVEL) {
+            (chapterRemoteSource as? Wenku8ChapterRemoteSource)
+                ?.downloadBiliImage(url)
+                ?: network.downloadBytes(url)
+        } else {
+            network.downloadBytes(url)
         }
 
     private companion object {

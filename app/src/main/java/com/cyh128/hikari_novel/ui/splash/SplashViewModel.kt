@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.source.remote.Wenku8CookieJar
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -17,23 +18,13 @@ import javax.inject.Inject
 @HiltViewModel
 class SplashViewModel @Inject constructor(
     private val wenku8Repository: Wenku8Repository,
-    private val appRepository: AppRepository
+    private val appRepository: AppRepository,
+    private val wenku8CookieJar: Wenku8CookieJar
 ) : ViewModel() {
     private val _loggingInText = MutableLiveData<String>()
     val loggingInText: LiveData<String> = _loggingInText
 
-    //判断是否处于未登录状态
-    fun isNotLoggedIn(): Boolean =
-         wenku8Repository.username.isNullOrEmpty() ||
-         wenku8Repository.password.isNullOrEmpty() ||
-         wenku8Repository.cookie.isNullOrEmpty() ||
-         wenku8Repository.expDate.let {
-            if (it == null) {
-                true
-            } else {
-                it <= System.currentTimeMillis()
-            }
-        }
+    fun isNotLoggedIn(): Boolean = !wenku8Repository.hasStoredLogin()
 
     fun isOnline() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -41,6 +32,8 @@ class SplashViewModel @Inject constructor(
                 .onSuccess {
                     sendEvent(Event.LogInSuccessEvent, "event_splash_activity")
                 }.onFailure {
+                    wenku8CookieJar.clear()
+                    wenku8Repository.clearLoginInfo()
                     sendEvent(Event.LogInFailureEvent, "event_splash_activity")
                 }
         }

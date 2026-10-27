@@ -6,9 +6,25 @@ import org.junit.Test
 
 class NovelGridSpanPolicyTest {
     @Test
-    fun phonesUseTheGalIslandTwoColumnGrid() {
-        assertEquals(2, NovelGridSpanPolicy.spanCount(320, isTablet = false))
-        assertEquals(2, NovelGridSpanPolicy.spanCount(372, isTablet = false))
+    fun phonesUseTheGalIslandThreeColumnGrid() {
+        assertEquals(3, NovelGridSpanPolicy.spanCount(320, isTablet = false))
+        assertEquals(3, NovelGridSpanPolicy.spanCount(332, isTablet = false))
+        assertEquals(3, NovelGridSpanPolicy.spanCount(372, isTablet = false))
+        assertEquals(3, NovelGridSpanPolicy.spanCount(411, isTablet = false))
+    }
+
+    @Test
+    fun narrowPhoneListsFallBackToTwoColumns() {
+        assertEquals(2, NovelGridSpanPolicy.spanCount(287, isTablet = false))
+        assertEquals(3, NovelGridSpanPolicy.spanCount(288, isTablet = false))
+        assertEquals(2, NovelGridSpanPolicy.spanCount(120, isTablet = false))
+    }
+
+    @Test
+    fun phonesNeverExceedThreeColumnsNoMatterHowWideTheListIs() {
+        assertEquals(3, NovelGridSpanPolicy.spanCount(599, isTablet = false))
+        assertEquals(2, NovelGridSpanPolicy.spanCount(3, isTablet = false))
+        assertEquals(2, NovelGridSpanPolicy.spanCount(0, isTablet = false))
     }
 
     @Test

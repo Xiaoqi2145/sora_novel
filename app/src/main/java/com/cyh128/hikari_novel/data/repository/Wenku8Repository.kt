@@ -696,36 +696,23 @@ class Wenku8Repository @Inject constructor(
     //设置网页版wenku8节点
     fun setWenku8Node(node: String) {
         appConfig.node = node
+        appConfig.hasChosenNodeHost = true
     }
 
-    /**
-     * The wenku8 web host the app is configured to use.
-     *
-     * This used to rewrite `www.wenku8.net` back to `www.wenku8.cc` on every
-     * read, which made the `.net` option in the settings panel impossible to
-     * keep: the user's choice was silently undone on the next request. `.cc` is
-     * now answered with a Cloudflare challenge that no OkHttp client can pass
-     * (see [ReaderNodeHost]), so forcing the rewrite made the app unusable rather
-     * than merely ignoring a preference. The rewrite is gone; the settings choice
-     * is honoured.
-     */
+    /** The preferred wenku8 web host. The other host is tried on failure. */
     fun getWenku8Node(): String = appConfig.node
 
-    /**
-     * Moves a stored `.cc` host onto `.net`, once.
-     *
-     * The removed rewrite (see [getWenku8Node]) did not only ignore the user's
-     * choice, it *persisted* the substitution: every install that had ever used
-     * `.net` now has `.cc` in storage, and a fresh install of the old build
-     * defaulted to `.cc` as well. Changing the default therefore fixes nobody who
-     * already has the app. This runs at most once, so a user who deliberately
-     * switches back to `.cc` keeps that choice.
-     */
+    /** Apply the historical node migrations once. */
     fun migrateForcedNodeHost() {
-        if (appConfig.hasMigratedNodeHost) return
-        val migrated = ReaderNodeHost.migrate(appConfig.node)
-        if (migrated != appConfig.node) appConfig.node = migrated
-        appConfig.hasMigratedNodeHost = true
+        if (!appConfig.hasMigratedNodeHost) {
+            val migrated = ReaderNodeHost.migrate(appConfig.node)
+            if (migrated != appConfig.node) appConfig.node = migrated
+            appConfig.hasMigratedNodeHost = true
+        }
+        if (!appConfig.hasMigratedFastNodeHost && !appConfig.hasChosenNodeHost) {
+            appConfig.node = ReaderNodeHost.migrateDefault(appConfig.node)
+        }
+        appConfig.hasMigratedFastNodeHost = true
     }
 
     //在wenku8.com上签到

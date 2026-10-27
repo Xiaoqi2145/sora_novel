@@ -16,15 +16,16 @@ import java.net.URI
  * Parser for bilinovel.com / linovelib.com.
  *
  * The site serves mobile HTML without requiring JavaScript for the catalog and
- * chapter pages. Chapter bodies may be split over `_2.html` pages and paragraph
- * order can be shuffled by `chapterlog.js`; the repository handles pagination
- * and the small restore algorithm lives in [BiliNovelRestore].
+ * chapter pages. Chapter bodies may be split over `_2.html` pages; the
+ * repository follows the page links and the small restore helpers in this
+ * package handle legacy paragraph/character transforms.
  */
 object BiliNovelParser {
     const val DOMAIN = "https://www.bilinovel.net"
     private val searchDomains = listOf(DOMAIN)
     private val novelIdPattern = Regex("""(?:linovelib|bilinovel)\.(?:com|net)/(?:novel|download)/(\d+)""")
     private val siteNovelIdPattern = Regex("""/(?:novel|download)/(\d+)(?=[/?#]|$)""")
+    private val numericNovelIdPattern = Regex("""\d+""")
     private val pageUrlPattern = Regex("""url_previous:'(.*?)',url_next:'(.*?)'""")
     private val chapterIdPattern = Regex("""chapterid:'(\d+)'""")
     private val restoreSourcePattern = Regex(
@@ -32,17 +33,21 @@ object BiliNovelParser {
         RegexOption.DOT_MATCHES_ALL
     )
     private val decodeHexPattern = Regex("""\\x([0-9a-fA-F]{2})""")
+    private const val MAX_DETAIL_META = 8
 
     fun supportsUrl(url: String): Boolean =
         novelIdPattern.containsMatchIn(url) || siteNovelIdPattern.containsMatchIn(url)
 
-    fun novelId(url: String): String =
+    fun novelId(url: String): String {
         (novelIdPattern.find(url) ?: siteNovelIdPattern.find(url))?.groupValues?.get(1)
+            ?.let { return it }
+        return url.trim().takeIf { it.matches(numericNovelIdPattern) }
             ?: throw IllegalArgumentException("Unsupported bilinovel URL: $url")
+    }
 
     fun canonicalNovelUrl(url: String): String = "$DOMAIN/novel/${novelId(url)}.html"
 
-    fun catalogUrl(id: String): String = "$DOMAIN/novel/$id/catalog"
+    fun catalogUrl(id: String): String = "$DOMAIN/novel/${novelId(id)}/catalog"
 
     fun searchUrl(): String = "$DOMAIN/search.html"
 
@@ -66,19 +71,20 @@ object BiliNovelParser {
         val title = root.selectFirst(".book-title")?.text()?.trim().orEmpty()
         val author = root.selectFirst(".book-rand-a .authorname, .book-rand-a a")
             ?.text()?.trim().orEmpty()
-        val meta = root.select(".book-meta").map { it.text().trim() }
+        val meta = root.firstDescendantsWithClass("book-meta").map { it.text().trim() }
+            .take(MAX_DETAIL_META)
         val status = meta.firstOrNull { it.contains("连载") || it.contains("完结") }
             ?.substringAfterLast('|')?.trim()
             ?: "未知"
         val cover = root.selectFirst(".module-book-cover img, img.book-cover")
             ?.let { imageUrl(it) }.orEmpty()
-        val tags = root.select(".tag-small-group .tag-small").map { it.text().trim() }
+        val tags = root.firstDescendantsWithClass("tag-small").map { it.text().trim() }
             .filter { it.isNotEmpty() }
         val description = document.selectFirst("#bookSummary content, #bookSummary")
             ?.html()?.trim().orEmpty()
-        val lastUpdate = document.selectFirst(".book-status .book-meta-l")?.text()
+        val lastUpdate = document.firstDescendantWithClass("book-meta-l")?.text()
             ?.removePrefix("最后更新")?.trim().orEmpty()
-        val latestChapter = document.selectFirst(".book-status .book-meta-r")?.text()
+        val latestChapter = document.firstDescendantWithClass("book-meta-r")?.text()
             ?.trim().orEmpty()
         val heat = meta.firstOrNull { it.contains("人收藏") || it.contains("万字") }
             ?.substringBefore("万字")?.trim().orEmpty()
@@ -117,17 +123,17 @@ object BiliNovelParser {
             when {
                 item.hasClass("chapter-bar") -> {
                     flush()
-                    volumeTitle = (item.selectFirst("a h3")?.text()
-                        ?: item.selectFirst("h3")?.text()
-                        ?: item.selectFirst("a")?.text())
-                        ?.trim().orEmpty()
+                    volumeTitle = item.firstDescendant("h3")?.text()?.trim()
+                        ?: item.firstDescendant("a")?.text()?.trim()
+                        ?: item.text().trim()
                 }
                 item.hasClass("volume-cover") -> Unit
                 item.hasClass("jsChapter") -> {
-                    val link = item.selectFirst("a[href]") ?: return@forEach
+                    val link = item.firstDescendant("a")?.takeIf { it.hasAttr("href") }
+                        ?: return@forEach
                     val href = link.attr("href")
                     if (href.contains("javascript", ignoreCase = true)) return@forEach
-                    val chapterTitle = link.selectFirst(".chapter-index")?.text()?.trim()
+                    val chapterTitle = link.firstDescendantWithClass("chapter-index")?.text()?.trim()
                         ?: link.text().trim()
                     chapters += Chapter(
                         chapterTitle = chapterTitle,
@@ -140,9 +146,11 @@ object BiliNovelParser {
         flush()
         if (volumes.none { it.chapters.isNotEmpty() }) {
             val all = items.filter { it.hasClass("jsChapter") }.mapNotNull { item ->
-                val link = item.selectFirst("a[href]") ?: return@mapNotNull null
+                val link = item.firstDescendant("a")?.takeIf { it.hasAttr("href") }
+                    ?: return@mapNotNull null
                 Chapter(
-                    link.selectFirst(".chapter-index")?.text()?.trim() ?: link.text().trim(),
+                    link.firstDescendantWithClass("chapter-index")?.text()?.trim()
+                        ?: link.text().trim(),
                     absoluteUrl(catalogUrl(id), link.attr("href")),
                     chapterIdFromUrl(link.attr("href"))
                 )
@@ -193,11 +201,11 @@ object BiliNovelParser {
                 val href = link.attr("href")
                 val id = Regex("""/novel/(\d+)""").find(href)?.groupValues?.get(1)
                     ?: return@mapNotNull null
-                val title = link.selectFirst("h4.book-title")?.text()?.trim().orEmpty()
+                val title = link.firstDescendantWithClass("book-title")?.text()?.trim().orEmpty()
                 if (title.isEmpty()) return@mapNotNull null
                 NovelCover(
                     title = title,
-                    img = link.selectFirst("img")?.let(::imageUrl).orEmpty(),
+                    img = link.firstDescendant("img")?.let(::imageUrl).orEmpty(),
                     detailUrl = absoluteUrl(DOMAIN, href),
                     aid = NovelSource.BILINOVEL.storageId(id),
                     source = NovelSource.BILINOVEL
@@ -268,6 +276,37 @@ object BiliNovelParser {
         decodeHexPattern.replace(value) { match ->
             match.groupValues[1].toInt(16).toChar().toString()
         }
+
+    private fun Element.firstDescendant(tagName: String): Element? {
+        var candidate = firstElementChild()
+        while (candidate != null) {
+            if (candidate.normalName() == tagName) return candidate
+            candidate.firstDescendant(tagName)?.let { return it }
+            candidate = candidate.nextElementSibling()
+        }
+        return null
+    }
+
+    private fun Element.firstDescendantWithClass(className: String): Element? {
+        var candidate = firstElementChild()
+        while (candidate != null) {
+            if (candidate.hasClass(className)) return candidate
+            candidate.firstDescendantWithClass(className)?.let { return it }
+            candidate = candidate.nextElementSibling()
+        }
+        return null
+    }
+
+    private fun Element.firstDescendantsWithClass(className: String): List<Element> {
+        val matches = mutableListOf<Element>()
+        var candidate = firstElementChild()
+        while (candidate != null) {
+            if (candidate.hasClass(className)) matches.add(candidate)
+            matches.addAll(candidate.firstDescendantsWithClass(className))
+            candidate = candidate.nextElementSibling()
+        }
+        return matches
+    }
 
     fun imageUrl(element: Element): String {
         val raw = element.attr("data-original").ifBlank { element.attr("data-src") }

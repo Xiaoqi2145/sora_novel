@@ -29,6 +29,8 @@ class BookshelfViewModel @Inject constructor(
 
     val listViewType get() = appRepository.getListViewType()
 
+    fun isLoggedIn() = wenku8Repository.hasStoredLogin()
+
     //批量移除小说
     fun removeNovelFromList(list: List<BookshelfNovelInfo>, classId: Int) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -54,6 +56,10 @@ class BookshelfViewModel @Inject constructor(
     }
 
     fun getAllBookshelf() {
+        if (!isLoggedIn()) {
+            sendEvent(Event.LoginRequiredEvent, "event_bookshelf_fragment")
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             bookshelfSyncer.sync()
                 .onSuccess { sendEvent(Event.LoadSuccessEvent, "event_bookshelf_fragment") }

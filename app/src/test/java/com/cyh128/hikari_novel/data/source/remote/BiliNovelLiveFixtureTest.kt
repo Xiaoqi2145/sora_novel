@@ -14,6 +14,26 @@ class BiliNovelLiveFixtureTest {
     private val fixtureDir = File("..", ".epubwork/probe")
 
     @Test
+    fun parsesMultiVolumeCatalogWhenFixtureExists() {
+        val file = File("..", ".tmp/catalog-control-2906.html")
+        assumeTrue(file.isFile)
+        val volumes = BiliNovelParser.parseCatalog(file.readText(), "2906")
+        assertTrue(volumes.size > 1)
+        assertEquals(10, volumes.count { it.volumeTitle.isNotBlank() })
+        assertTrue(volumes.sumOf { it.chapters.size } > 70)
+    }
+
+    @Test
+    fun parsesLiveDetailWhenFixtureExists() {
+        val file = File("..", ".tmp/detail-2083.html")
+        assumeTrue(file.isFile)
+        val info = BiliNovelParser.parseInfo(file.readText(), "2083")
+        assertEquals("Death Need Round", info.title)
+        assertEquals("朝浦", info.author)
+        assertTrue(info.imgUrl.endsWith("2083s.jpg?1676967651"))
+    }
+
+    @Test
     fun parsesLiveCatalogWhenFixtureExists() {
         val file = File(fixtureDir, "catalog-live.html")
         assumeTrue(file.isFile)

@@ -43,13 +43,8 @@ class SettingActivity : BaseActivity<ActivitySettingBinding>() {
             getString(R.string.vertical)
         else binding.tvASettingReadMode.text = getString(R.string.horizontal)
 
-        // `.cc` is still offered, because a network that can reach it may use it,
-        // but it is labelled as possibly unreachable rather than presented as an
-        // equal choice that silently fails.
         val node = viewModel.getWenku8Node()
-        binding.tvASettingNode.text =
-            if (node == ReaderNodeHost.WORKING) node
-            else getString(R.string.node_may_be_unreachable, node)
+        binding.tvASettingNode.text = node
 
         if (viewModel.getListViewType() == ListViewType.Linear) binding.tvASettingListViewType.setText(R.string.single_column)
         else binding.tvASettingListViewType.setText(R.string.grid)
@@ -137,7 +132,7 @@ class SettingActivity : BaseActivity<ActivitySettingBinding>() {
                 .setSingleChoiceItems(
                     arrayOf(
                         ReaderNodeHost.WORKING,
-                        getString(R.string.node_may_be_unreachable, ReaderNodeHost.BLOCKED)
+                        ReaderNodeHost.FALLBACK
                     ),
                     run {
                         if (viewModel.getWenku8Node() == ReaderNodeHost.WORKING) return@run 0
@@ -151,9 +146,8 @@ class SettingActivity : BaseActivity<ActivitySettingBinding>() {
                         }
 
                         1 -> {
-                            viewModel.setWenku8Node(ReaderNodeHost.BLOCKED)
-                            binding.tvASettingNode.text =
-                                getString(R.string.node_may_be_unreachable, ReaderNodeHost.BLOCKED)
+                            viewModel.setWenku8Node(ReaderNodeHost.FALLBACK)
+                            binding.tvASettingNode.text = ReaderNodeHost.FALLBACK
                         }
                     }
                     dialog.dismiss()

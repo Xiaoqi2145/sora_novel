@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseFragment
 import com.cyh128.hikari_novel.databinding.FragmentGuideBinding
+import com.cyh128.hikari_novel.ui.main.MainActivity
 import com.cyh128.hikari_novel.util.Constants
 import com.cyh128.hikari_novel.util.openUrl
 import com.cyh128.hikari_novel.util.startActivity
@@ -25,8 +26,9 @@ class GuideFragment: BaseFragment<FragmentGuideBinding>() {
 
         binding.bFGuideGoOn.setOnClickListener {
             if (binding.cbFGuideAccept.isChecked) {
-                startActivity<LoginActivity>()
                 viewModel.setIsFirstLaunch(false)
+                startActivity<MainActivity>()
+                requireActivity().finish()
             }
         }
 

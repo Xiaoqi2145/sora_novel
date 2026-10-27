@@ -55,26 +55,11 @@ class SplashActivity : BaseActivity<ActivitySplashBinding>() {
                     overridePendingTransition(0,0)
                 }
 
-                Event.AuthFailedEvent -> {
-                    startActivity<LoginActivity> {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        putExtra("isShowTip", true)
-                    }
-                    overridePendingTransition(0,0)
-                }
-
-                Event.LogInFailureEvent -> {
-                    startFragment<LoginErrorFragment> {
-                        putString("msg", getString(R.string.login_failed_tip_2))
-                    }
-                }
-
-                is Event.NetworkErrorEvent -> {
-                    startFragment<LoginErrorFragment> {
-                        putString("msg", event.msg)
-                    }
-                }
+                // Session refresh is best-effort. Account failures must not
+                // keep the app on the splash screen.
+                Event.AuthFailedEvent,
+                Event.LogInFailureEvent,
+                is Event.NetworkErrorEvent -> enterApp()
 
                 else -> {}
             }
@@ -89,15 +74,16 @@ class SplashActivity : BaseActivity<ActivitySplashBinding>() {
             return
         }
 
-        if (viewModel.isNotLoggedIn()) {
-            startActivity<LoginActivity> {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            }
-            overridePendingTransition(0,0)
-        } else {
-            viewModel.isOnline()
+        if (viewModel.isNotLoggedIn()) enterApp() else viewModel.isOnline()
+    }
+
+    private fun enterApp() {
+        startActivity<MainActivity> {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
+        overridePendingTransition(0, 0)
+        finish()
     }
 
     inline fun <reified T : Fragment> startFragment(args: Bundle.() -> Unit = {}) {

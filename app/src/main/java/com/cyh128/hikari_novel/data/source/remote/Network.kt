@@ -41,6 +41,8 @@ class Network @Inject constructor(
     private val biliCookies = BiliSearchSession().apply { put("night", "0") }
     private val biliSearchLock = Any()
     private val biliSearchSessionLock = Mutex()
+    private val biliPageThrottleLock = Mutex()
+    private var lastBiliPageStartAt = 0L
 
     /**
      * Shared client for image downloads.
@@ -79,14 +81,29 @@ class Network @Inject constructor(
     suspend fun biliGet(url: String, referer: String = BiliNovelParser.DOMAIN): String =
         withContext(Dispatchers.IO) {
             val deadline = System.currentTimeMillis() + BILI_PAGE_TOTAL_MS
-            val result = executeBiliStringRequest(
-                biliPageRequest(url, referer),
-                deadline,
-                BILI_PAGE_CALL_MS,
-                followRedirects = true
-            )
-            if (result.code !in 200..299) error("HTTP ${result.code}")
-            result.body
+            var rateLimitRetries = 0
+            while (true) {
+                awaitBiliPageSlot(deadline)
+                val result = executeBiliStringRequest(
+                    biliPageRequest(url, referer),
+                    deadline,
+                    BILI_PAGE_CALL_MS,
+                    followRedirects = true
+                )
+                if (result.code == 429 && rateLimitRetries < BILI_RATE_LIMIT_RETRIES) {
+                    rateLimitRetries++
+                    val fallback = BILI_RATE_LIMIT_BACKOFF_MS * rateLimitRetries
+                    val waitMillis = (result.retryAfterMillis ?: fallback)
+                        .coerceIn(BILI_RATE_LIMIT_MIN_WAIT_MS, BILI_RATE_LIMIT_MAX_WAIT_MS)
+                    delay(minOf(waitMillis, remainingMillis(deadline, "哔哩轻小说请求")))
+                    continue
+                }
+                if (result.code !in 200..299) {
+                    throw BiliHttpException(result.code, result.retryAfterMillis)
+                }
+                return@withContext result.body
+            }
+            error("哔哩轻小说请求未返回")
         }
 
     suspend fun biliDownload(url: String, referer: String = BiliNovelParser.DOMAIN): ByteArray =
@@ -321,6 +338,7 @@ class Network @Inject constructor(
                                 code = it.code,
                                 location = it.header("Location"),
                                 setCookies = it.headers("Set-Cookie"),
+                                retryAfterMillis = parseRetryAfter(it.header("Retry-After")),
                                 body = it.body?.string().orEmpty()
                             )
                             if (continuation.isActive) continuation.resume(result)
@@ -332,6 +350,20 @@ class Network @Inject constructor(
             })
         }
     }
+
+    private suspend fun awaitBiliPageSlot(deadline: Long) {
+        biliPageThrottleLock.withLock {
+            val elapsed = System.currentTimeMillis() - lastBiliPageStartAt
+            val waitMillis = BILI_PAGE_MIN_INTERVAL_MS - elapsed
+            if (waitMillis > 0) {
+                delay(minOf(waitMillis, remainingMillis(deadline, "哔哩轻小说请求")))
+            }
+            lastBiliPageStartAt = System.currentTimeMillis()
+        }
+    }
+
+    private fun parseRetryAfter(value: String?): Long? =
+        value?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.times(1000L)
 
     private fun biliPageRequest(url: String, referer: String): Request {
         val parsed = url.toHttpUrlOrNull() ?: error("Invalid URL: $url")
@@ -471,12 +503,18 @@ class Network @Inject constructor(
         const val BILI_PAGE_TOTAL_MS = 18_000L
         const val BILI_PAGE_CALL_MS = 12_000L
         const val BILI_SEARCH_RETRY_DELAY_MS = 250L
+        const val BILI_PAGE_MIN_INTERVAL_MS = 500L
+        const val BILI_RATE_LIMIT_RETRIES = 2
+        const val BILI_RATE_LIMIT_BACKOFF_MS = 750L
+        const val BILI_RATE_LIMIT_MIN_WAIT_MS = 500L
+        const val BILI_RATE_LIMIT_MAX_WAIT_MS = 4_000L
     }
 
     private data class BiliStringResponse(
         val code: Int,
         val location: String?,
         val setCookies: List<String>,
+        val retryAfterMillis: Long?,
         val body: String
     )
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.Novel
 import com.cyh128.hikari_novel.data.model.NovelInfo
+import com.cyh128.hikari_novel.data.model.Volume
 import com.cyh128.hikari_novel.data.model.ReaderOrientation
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfRepository
@@ -24,6 +25,7 @@ import com.cyh128.hikari_novel.util.TimeUtil
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import java.io.File
@@ -133,12 +135,14 @@ class NovelInfoViewModel @Inject constructor(
 
     fun loadNovelAndChapter() {
         viewModelScope.launch(Dispatchers.IO) {
-            val infoResult = if (source == NovelSource.BILINOVEL) {
-                biliNovelRepository.getNovelInfo("https://www.bilinovel.net/novel/$remoteId.html")
-            } else {
-                wenku8Repository.getNovelInfo(novelUrl)
+            val infoRequest = async {
+                when (source) {
+                    NovelSource.BILINOVEL ->
+                        biliNovelRepository.getNovelInfo("https://www.bilinovel.net/novel/$remoteId.html")
+                    NovelSource.WENKU8 -> wenku8Repository.getNovelInfo(novelUrl)
+                }
             }
-            infoResult
+            infoRequest.await()
                 .onSuccess { success ->
                     novelInfo = success
                     sourceUrl = success.sourceUrl
@@ -150,10 +154,11 @@ class NovelInfoViewModel @Inject constructor(
                         "event_novel_info_activity"
                     )
                     getChapter()
-                }.onFailure { failure ->
-                    sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
                 }
-            }
+                .onFailure { failure ->
+                    sendEvent(Event.NetworkErrorEvent(failure.message), "event_novel_info_activity")
+                }
+        }
     }
 
     fun loadCatalogIfNeeded() {
@@ -166,6 +171,9 @@ class NovelInfoViewModel @Inject constructor(
 
     private suspend fun getChapter() {
         catalogRequestStarted = true
+        if (source == NovelSource.BILINOVEL) {
+            biliNovelRepository.cachedCatalog(remoteId)?.let { applyCatalog(it) }
+        }
         val result = if (source == NovelSource.BILINOVEL) {
             biliNovelRepository.getCatalog(remoteId)
         } else {
@@ -173,36 +181,46 @@ class NovelInfoViewModel @Inject constructor(
         }
         result
             .onSuccess { success ->
-                novel = Novel(
-                    aid,
-                    if (source == NovelSource.BILINOVEL) {
-                        BiliNovelParser.toReaderVolumes(success, aid)
-                    } else success,
-                    novelInfo?.title.orEmpty(),
-                    source
-                )
-                catalog = novel
-                addVisitHistory()
-                isInBookshelf()
-                sendEvent(
-                    Event.NovelCatalogLoadedEvent(novel),
-                    "event_novel_info_activity"
-                )
-                sendEvent(
-                    Event.NovelCatalogLoadedEvent(novel),
-                    "event_novel_info_content_fragment"
-                )
+                applyCatalog(success)
             }.onFailure { failure ->
                 catalogRequestStarted = false
-                sendEvent(
-                    Event.NovelCatalogFailedEvent(failure.message),
-                    "event_novel_info_activity"
-                )
-                sendEvent(
-                    Event.NovelCatalogFailedEvent(failure.message),
-                    "event_novel_info_content_fragment"
-                )
+                sendCatalogFailure(failure.message)
             }
+    }
+
+    private fun sendCatalogFailure(message: String?) {
+        sendEvent(
+            Event.NovelCatalogFailedEvent(message),
+            "event_novel_info_activity"
+        )
+        sendEvent(
+            Event.NovelCatalogFailedEvent(message),
+            "event_novel_info_content_fragment"
+        )
+    }
+
+    private fun applyCatalog(volumes: List<Volume>) {
+        catalogRequestStarted = true
+        val built = Novel(
+            aid,
+            if (source == NovelSource.BILINOVEL) BiliNovelParser.toReaderVolumes(volumes, aid) else volumes,
+            novelInfo?.title.orEmpty(),
+            source
+        )
+        novel = built
+        catalog = built
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { addVisitHistory() }
+            isInBookshelf()
+        }
+        sendEvent(
+            Event.NovelCatalogLoadedEvent(built),
+            "event_novel_info_activity"
+        )
+        sendEvent(
+            Event.NovelCatalogLoadedEvent(built),
+            "event_novel_info_content_fragment"
+        )
     }
 
     private suspend fun addVisitHistory() { //添加浏览记录

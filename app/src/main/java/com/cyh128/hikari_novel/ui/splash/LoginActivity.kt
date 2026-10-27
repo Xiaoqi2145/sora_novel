@@ -67,10 +67,9 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                     ).show()
 
                     startActivity<MainActivity> {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                         putExtra("isLoggedIn", true)
                     }
+                    finish()
                 }
 
                 Event.AuthFailedEvent -> {

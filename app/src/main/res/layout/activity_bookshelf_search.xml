@@ -48,6 +48,7 @@
         </com.google.android.material.textfield.TextInputLayout>
       </LinearLayout>
       <com.google.android.material.appbar.MaterialToolbar
+        style="@style/Widget.GalIsland.Toolbar"
         android:id="@+id/tb_a_bookshelf_search"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
