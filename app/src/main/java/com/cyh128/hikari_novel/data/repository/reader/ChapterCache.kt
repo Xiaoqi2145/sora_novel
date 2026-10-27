@@ -123,7 +123,8 @@ class RoomChapterCache @Inject constructor(
             content = content,
             images = images,
             updatedAt = updatedAt,
-            isDownloaded = isDownloaded
+            isDownloaded = isDownloaded,
+            contentHtml = contentHtml
         )
     }
 
@@ -137,6 +138,7 @@ class RoomChapterCache @Inject constructor(
         imagesJson = gson.toJson(images),
         updatedAt = updatedAt,
         isDownloaded = isDownloaded,
-        sizeBytes = content.toByteArray(StandardCharsets.UTF_8).size.toLong()
+        sizeBytes = content.toByteArray(StandardCharsets.UTF_8).size.toLong(),
+        contentHtml = contentHtml
     )
 }

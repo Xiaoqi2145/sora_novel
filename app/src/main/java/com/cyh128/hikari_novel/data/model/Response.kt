@@ -7,7 +7,9 @@ data class NovelCoverResponse(
 
 data class ChapterContentResponse(
     val content: String,
-    val image: List<String>
+    val image: List<String>,
+    /** Reader HTML when the source needs to preserve paragraph/image order. */
+    val contentHtml: String? = null
 )
 
 data class LoginResponse(

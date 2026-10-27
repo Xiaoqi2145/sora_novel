@@ -57,6 +57,12 @@ object ReaderDatabaseMigrations {
         }
     }
 
+    val READER_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE chapter_cache ADD COLUMN contentHtml TEXT")
+        }
+    }
+
     val HORIZONTAL_HISTORY_1_2 = object : Migration(1, 2) {
         override fun migrate(db: SupportSQLiteDatabase) {
             recreateHistoryTable(db, "horizontal_read_history")
@@ -83,6 +89,7 @@ object ReaderDatabaseMigrations {
                 updatedAt INTEGER NOT NULL,
                 isDownloaded INTEGER NOT NULL,
                 sizeBytes INTEGER NOT NULL,
+                contentHtml TEXT,
                 PRIMARY KEY(aid, cid)
             )
             """.trimIndent()
@@ -91,9 +98,9 @@ object ReaderDatabaseMigrations {
             """
             INSERT OR IGNORE INTO chapter_cache_new
                 (cid, aid, volumeIndex, chapterIndex, title, content, imagesJson,
-                 updatedAt, isDownloaded, sizeBytes)
+                 updatedAt, isDownloaded, sizeBytes, contentHtml)
             SELECT cid, aid, volumeIndex, chapterIndex, title, content, imagesJson,
-                   updatedAt, isDownloaded, sizeBytes
+                   updatedAt, isDownloaded, sizeBytes, NULL
             FROM chapter_cache
             """.trimIndent()
         )

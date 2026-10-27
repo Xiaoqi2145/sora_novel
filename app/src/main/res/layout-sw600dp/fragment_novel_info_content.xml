@@ -88,6 +88,34 @@
           app:icon="@drawable/ic_download"
           app:iconSize="@dimen/gi_button_icon_compact_size"
           app:iconGravity="textStart" />
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/b_f_novel_info_content_export_epub"
+          style="@style/Widget.GalIsland.Button.Outlined"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minWidth="0dp"
+          android:minHeight="@dimen/gi_control_height"
+          android:layout_margin="@dimen/gi_space_gap_micro"
+          android:paddingStart="@dimen/gi_space_sm"
+          android:paddingEnd="@dimen/gi_space_sm"
+          android:text="@string/export_epub"
+          app:icon="@drawable/ic_download"
+          app:iconSize="@dimen/gi_button_icon_compact_size"
+          app:iconGravity="textStart" />
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/b_f_novel_info_content_source"
+          style="@style/Widget.GalIsland.Button.Outlined"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minWidth="0dp"
+          android:minHeight="@dimen/gi_control_height"
+          android:layout_margin="@dimen/gi_space_gap_micro"
+          android:paddingStart="@dimen/gi_space_sm"
+          android:paddingEnd="@dimen/gi_space_sm"
+          android:text="@string/open_source_page"
+          app:icon="@drawable/ic_web"
+          app:iconSize="@dimen/gi_button_icon_compact_size"
+          app:iconGravity="textStart" />
       </LinearLayout>
     </LinearLayout>
     <View

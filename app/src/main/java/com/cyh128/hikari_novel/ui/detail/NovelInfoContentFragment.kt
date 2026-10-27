@@ -3,6 +3,7 @@ package com.cyh128.hikari_novel.ui.detail
 import android.os.Bundle
 import android.text.Html
 import android.view.View
+import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -14,12 +15,14 @@ import com.cyh128.hikari_novel.base.BaseFragment
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.ReadParcel
 import com.cyh128.hikari_novel.data.model.ReaderOrientation
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.databinding.FragmentNovelInfoContentBinding
 import com.cyh128.hikari_novel.ui.detail.comment.CommentActivity
 import com.cyh128.hikari_novel.ui.read.catalog.ReadChapterCatalogBottomSheet
 import com.cyh128.hikari_novel.ui.main.home.search.SearchActivity
 import com.cyh128.hikari_novel.ui.other.PhotoViewActivity
 import com.cyh128.hikari_novel.util.startActivity
+import com.cyh128.hikari_novel.util.openUrl
 import com.drake.channel.receiveEvent
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.launchIn
@@ -46,7 +49,16 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 }
 
                 Event.InBookshelfEvent -> {
-                    setRemoveNovelButton()
+                    if (viewModel.novelInfo?.source == NovelSource.BILINOVEL) {
+                        binding.bFNovelInfoContentBookshelf.visibility = View.GONE
+                        binding.bFNovelInfoContentVote.visibility = View.GONE
+                        binding.bFNovelInfoContentComment.visibility = View.GONE
+                    } else {
+                        binding.bFNovelInfoContentBookshelf.visibility = View.VISIBLE
+                        binding.bFNovelInfoContentVote.visibility = View.VISIBLE
+                        binding.bFNovelInfoContentComment.visibility = View.VISIBLE
+                        setRemoveNovelButton()
+                    }
                     binding.bFNovelInfoContentBookshelf.isEnabled = true
                 }
 
@@ -129,7 +141,10 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                     .into(ivFNovelInfoContent)
 
                 etvFNovelInfoContent.setContent(
-                    Html.fromHtml(nv.introduce, Html.FROM_HTML_MODE_COMPACT).toString()
+                    Html.fromHtml(
+                        nv.descriptionHtml.ifBlank { nv.introduce },
+                        Html.FROM_HTML_MODE_COMPACT
+                    ).toString()
                 )
                 rvFNovelInfoContent.apply {
                     layoutManager =
@@ -254,7 +269,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 novel = viewModel.novel,
                 currentVolumePos = 0,
                 currentChapterPos = 0,
-                allowDownload = true,
+                allowDownload = viewModel.novelInfo?.source != NovelSource.BILINOVEL,
                 coverUrl = viewModel.novelInfo?.imgUrl
             ).apply {
                 onDownloadRequested = { refs ->
@@ -266,6 +281,45 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                         .show()
                 }
             }.show(parentFragmentManager, "novel_download_catalog")
+        }
+
+        binding.bFNovelInfoContentSource.setOnClickListener {
+            viewModel.novelUrl.takeIf { it.isNotBlank() }?.let(::openUrl)
+        }
+
+        binding.bFNovelInfoContentExportEpub.setOnClickListener { button ->
+            val exportButton = button as android.widget.Button
+            exportButton.isEnabled = false
+            val progress = com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.export_epub)
+                .setMessage(getString(R.string.exporting_epub))
+                .setCancelable(false)
+                .show()
+            viewModel.exportEpub(
+                onProgress = { completed, total ->
+                    requireActivity().runOnUiThread {
+                        progress.setMessage(
+                            getString(R.string.exporting_epub_progress, completed, total)
+                        )
+                    }
+                }
+            ) { result ->
+                progress.dismiss()
+                exportButton.isEnabled = true
+                result.onSuccess { file ->
+                    MaterialAlertDialogBuilder(requireActivity())
+                        .setTitle(R.string.export_epub)
+                        .setMessage(getString(R.string.export_epub_success, file.absolutePath))
+                        .setPositiveButton(R.string.ok, null)
+                        .show()
+                }.onFailure { error ->
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.export_epub_failed, error.message.orEmpty()),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
         }
 
         binding.ivFNovelInfoContent.setOnClickListener {

@@ -4,6 +4,8 @@ import com.cyh128.hikari_novel.data.model.CachedChapter
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
 import com.cyh128.hikari_novel.data.model.ChapterRef
 import com.cyh128.hikari_novel.data.model.ContentSource
+import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.repository.BiliNovelRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
@@ -17,10 +19,15 @@ fun interface ChapterRemoteSource {
 /** Adapter from the existing Wenku8 repository to the reader data pipeline. */
 @Singleton
 class Wenku8ChapterRemoteSource @Inject constructor(
-    private val repository: Wenku8Repository
+    private val repository: Wenku8Repository,
+    private val biliRepository: BiliNovelRepository
 ) : ChapterRemoteSource {
-    override suspend fun load(ref: ChapterRef): Result<ChapterContentResponse> =
-        repository.getNovelContent(ref.aid, ref.cid)
+    override suspend fun load(ref: ChapterRef): Result<ChapterContentResponse> {
+        if (NovelSource.fromStorageId(ref.aid) != NovelSource.BILINOVEL) {
+            return repository.getNovelContent(ref.aid, ref.cid)
+        }
+        return biliRepository.getChapter(biliRepository.chapterUrl(ref.aid, ref.cid))
+    }
 }
 
 /** Chapter loading abstraction kept independent from Android UI. */
@@ -71,7 +78,8 @@ class DefaultChapterLoader @Inject constructor(
                     content = response.content,
                     images = response.image,
                     updatedAt = System.currentTimeMillis(),
-                    isDownloaded = cached?.chapter?.isDownloaded == true
+                    isDownloaded = cached?.chapter?.isDownloaded == true,
+                    contentHtml = response.contentHtml
                 )
                 try {
                     cache.put(chapter)

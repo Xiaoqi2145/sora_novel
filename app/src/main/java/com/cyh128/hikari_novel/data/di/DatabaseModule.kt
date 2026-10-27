@@ -27,7 +27,8 @@ object DatabaseModule {
             .addMigrations(
                 ReaderDatabaseMigrations.READER_1_2,
                 ReaderDatabaseMigrations.READER_2_3,
-                ReaderDatabaseMigrations.READER_3_4
+                ReaderDatabaseMigrations.READER_3_4,
+                ReaderDatabaseMigrations.READER_4_5
             )
             .build()
 

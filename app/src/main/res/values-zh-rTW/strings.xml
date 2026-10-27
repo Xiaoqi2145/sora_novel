@@ -332,6 +332,16 @@
     <string name="paging_settings">翻頁</string>
     <string name="download_chapter">下載章節</string>
     <string name="download_queued">已加入下載佇列</string>
+    <string name="export_epub">匯出 EPUB</string>
+    <string name="exporting_epub">正在產生 EPUB</string>
+    <string name="exporting_epub_progress">正在產生 EPUB：%1$d/%2$d 章</string>
+    <string name="export_epub_success">EPUB 已儲存至：\n%1$s</string>
+    <string name="export_epub_failed">EPUB 匯出失敗：%1$s</string>
+    <string name="open_source_page">開啟來源頁</string>
+    <string name="import_bilinovel">匯入哔哩輕小說</string>
+    <string name="import_bilinovel_hint">貼上 bilinovel.com 或 linovelib.com 的小說網址</string>
+    <string name="import_bilinovel_invalid">請輸入有效的小說網址，例如 https://www.bilinovel.com/novel/2207.html</string>
+    <string name="bilinovel_source">哔哩輕小說</string>
     <string name="continue_reading">繼續閱讀</string>
     <string name="chapter_end">本章結束</string>
     <string name="catalog_volume_label">卷目</string>

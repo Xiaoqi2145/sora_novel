@@ -15,7 +15,9 @@ data class CachedChapter(
     val content: String,
     val images: List<String>,
     val updatedAt: Long,
-    val isDownloaded: Boolean = false
+    val isDownloaded: Boolean = false,
+    /** Optional source HTML; legacy plain-text chapters leave this null. */
+    val contentHtml: String? = null
 )
 
 data class ReaderAnchor(

@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Singleton
 class Network @Inject constructor() {
@@ -31,12 +32,69 @@ class Network @Inject constructor() {
             .build()
     }
 
+    /**
+     * Shared client for bilinovel pages and illustrations. It is separate from
+     * the wenku8 client because the two sites need different headers and the
+     * latter deliberately uses a Dalvik identity plus identity encoding.
+     */
+    private val biliClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectionPool(okhttp3.ConnectionPool(8, 30, java.util.concurrent.TimeUnit.SECONDS))
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+    }
+
+    suspend fun biliGet(url: String, referer: String = BiliNovelParser.DOMAIN): String =
+        withContext(Dispatchers.IO) {
+            biliRequest(url, referer).use { response ->
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                response.body?.string() ?: error("Empty response body")
+            }
+        }
+
+    suspend fun biliDownload(url: String, referer: String = BiliNovelParser.DOMAIN): ByteArray =
+        withContext(Dispatchers.IO) {
+            biliRequest(url, referer).use { response ->
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                response.body?.bytes() ?: error("Empty response body")
+            }
+        }
+
+    private fun biliRequest(url: String, referer: String): okhttp3.Response {
+        val parsed = url.toHttpUrlOrNull() ?: error("Invalid URL: $url")
+        val request = Request.Builder()
+            .url(parsed)
+            .header("User-Agent", BILI_USER_AGENT)
+            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/*,*/*;q=0.8")
+            .header("Accept-Language", "zh-CN,zh;q=0.9")
+            .header("Cookie", "night=0")
+            .header("Referer", referer)
+            .get()
+            .build()
+        return biliClient.newCall(request).execute()
+    }
+
     suspend fun downloadBytes(url: String): ByteArray = withContext(Dispatchers.IO) {
         // Illustration URLs live on the image CDN, which does not gate on UA, but
         // sending the app's own identity keeps every outbound request consistent
         // and avoids standing out from the rest of the client.
         val request = Request.Builder().url(url)
             .header("User-Agent", Wenku8Headers.USER_AGENT)
+            .build()
+        downloadClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            response.body?.bytes() ?: error("Empty response body")
+        }
+    }
+
+    /** Fetches an image with a source-specific Referer, for export resources. */
+    suspend fun downloadBytes(url: String, referer: String): ByteArray = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(url)
+            .header("User-Agent", Wenku8Headers.USER_AGENT)
+            .header("Referer", referer)
             .build()
         downloadClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code}")
@@ -107,5 +165,10 @@ class Network @Inject constructor() {
             .add("request", Base64Helper.encodeBase64(request))
             .add("timestamp", "${System.currentTimeMillis() / 1000}")
             .toAwait<String>()
+    }
+
+    private companion object {
+        const val BILI_USER_AGENT =
+            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
     }
 }

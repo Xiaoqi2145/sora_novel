@@ -66,14 +66,14 @@ class ReaderRepository @Inject constructor(
         context: Context
     ) : this(
         chapterLoader = DefaultChapterLoader(
-            Wenku8ChapterRemoteSource(wenku8Repository),
+            Wenku8ChapterRemoteSource(wenku8Repository, BiliNovelRepository(network)),
             RoomChapterCache(dao)
         ),
         chapterCache = RoomChapterCache(dao),
         progressStore = ReaderDaoProgressStore(dao),
         chapterPrefetcher = DefaultChapterPrefetcher(
             DefaultChapterLoader(
-                Wenku8ChapterRemoteSource(wenku8Repository),
+                Wenku8ChapterRemoteSource(wenku8Repository, BiliNovelRepository(network)),
                 RoomChapterCache(dao)
             )
         ),
@@ -252,6 +252,7 @@ class ReaderRepository @Inject constructor(
     }
 
     suspend fun clearExpiredCache(before: Long) = chapterCache.clearExpired(before)
+
 
     /** Save the new anchor and optionally mirror it to the legacy history table. */
     suspend fun saveProgress(

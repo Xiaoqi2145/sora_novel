@@ -11,8 +11,12 @@ import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.SearchMode
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
 import com.cyh128.hikari_novel.databinding.ActivitySearchBinding
+import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
+import com.cyh128.hikari_novel.ui.detail.NovelInfoActivity
+import com.cyh128.hikari_novel.util.startActivity
 import com.cyh128.hikari_novel.ui.other.EmptyView
 import com.cyh128.hikari_novel.ui.other.LoadingView
 import com.cyh128.hikari_novel.ui.other.MessageView
@@ -112,6 +116,33 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                 return@setOnClickListener
             }
             viewModel.deleteAllSearchHistory()
+        }
+
+        binding.bASearchImportBilinovel.setOnClickListener {
+            val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+                hint = getString(R.string.import_bilinovel_hint)
+                inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
+                maxLines = 3
+                setPadding(32, 24, 32, 24)
+            }
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.import_bilinovel)
+                .setView(input)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.confirm) { _, _ ->
+                    val url = input.text?.toString()?.trim().orEmpty()
+                    if (!BiliNovelParser.supportsUrl(url)) {
+                        Snackbar.make(
+                            binding.root,
+                            R.string.import_bilinovel_invalid,
+                            Snackbar.LENGTH_LONG
+                        ).show()
+                        return@setPositiveButton
+                    }
+                    val storageId = NovelSource.BILINOVEL.storageId(BiliNovelParser.novelId(url))
+                    startActivity<NovelInfoActivity> { putExtra("aid", storageId) }
+                }
+                .show()
         }
     }
 

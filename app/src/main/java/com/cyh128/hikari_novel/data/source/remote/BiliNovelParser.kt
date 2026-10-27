@@ -1,0 +1,273 @@
+package com.cyh128.hikari_novel.data.source.remote
+
+import com.cyh128.hikari_novel.data.model.Chapter
+import com.cyh128.hikari_novel.data.model.ChapterContentResponse
+import com.cyh128.hikari_novel.data.model.NovelInfo
+import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.model.Volume
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.TextNode
+import java.net.URI
+
+/**
+ * Parser for bilinovel.com / linovelib.com.
+ *
+ * The site serves mobile HTML without requiring JavaScript for the catalog and
+ * chapter pages. Chapter bodies may be split over `_2.html` pages and paragraph
+ * order can be shuffled by `chapterlog.js`; the repository handles pagination
+ * and the small restore algorithm lives in [BiliNovelRestore].
+ */
+object BiliNovelParser {
+    const val DOMAIN = "https://www.bilinovel.net"
+    private val novelIdPattern = Regex("""(?:linovelib|bilinovel)\.(?:com|net)/(?:novel|download)/(\d+)""")
+    private val pageUrlPattern = Regex("""url_previous:'(.*?)',url_next:'(.*?)'""")
+    private val chapterIdPattern = Regex("""chapterid:'(\d+)'""")
+    private val restoreSourcePattern = Regex(
+        """new window\["\\x52\\x65\\x67\\x45\\x78\\x70"\]\(['"](.*?)['"],['"]\\x67\\x69['"]\),['"](.*?)['"]\)""",
+        RegexOption.DOT_MATCHES_ALL
+    )
+    private val decodeHexPattern = Regex("""\\x([0-9a-fA-F]{2})""")
+
+    fun supportsUrl(url: String): Boolean = novelIdPattern.containsMatchIn(url)
+
+    fun novelId(url: String): String =
+        novelIdPattern.find(url)?.groupValues?.get(1)
+            ?: throw IllegalArgumentException("Unsupported bilinovel URL: $url")
+
+    fun canonicalNovelUrl(url: String): String = "$DOMAIN/novel/${novelId(url)}.html"
+
+    fun catalogUrl(id: String): String = "$DOMAIN/novel/$id/catalog"
+
+    fun chapterIdFromUrl(url: String): String =
+        Regex("""/novel/\d+/(\d+)(?:_\d+)?\.html""").find(url)?.groupValues?.get(1)
+            ?: throw IllegalArgumentException("Unsupported bilinovel chapter URL: $url")
+
+    fun absoluteUrl(base: String, href: String): String {
+        val value = href.trim().replace("\\/", "/")
+        if (value.startsWith("//")) return "https:$value"
+        return URI(base).resolve(value).toString()
+    }
+
+    fun parseInfo(html: String, requestedUrl: String): NovelInfo {
+        val document = Jsoup.parse(html, DOMAIN)
+        val root = document.selectFirst("#bookDetailWrapper")
+            ?: error("哔哩轻小说详情页结构无法识别")
+        val title = root.selectFirst(".book-title")?.text()?.trim().orEmpty()
+        val author = root.selectFirst(".book-rand-a .authorname, .book-rand-a a")
+            ?.text()?.trim().orEmpty()
+        val meta = root.select(".book-meta").map { it.text().trim() }
+        val status = meta.firstOrNull { it.contains("连载") || it.contains("完结") }
+            ?.substringAfterLast('|')?.trim()
+            ?: "未知"
+        val cover = root.selectFirst(".module-book-cover img, img.book-cover")
+            ?.let { imageUrl(it) }.orEmpty()
+        val tags = root.select(".tag-small-group .tag-small").map { it.text().trim() }
+            .filter { it.isNotEmpty() }
+        val description = document.selectFirst("#bookSummary content, #bookSummary")
+            ?.html()?.trim().orEmpty()
+        val lastUpdate = document.selectFirst(".book-status .book-meta-l")?.text()
+            ?.removePrefix("最后更新")?.trim().orEmpty()
+        val latestChapter = document.selectFirst(".book-status .book-meta-r")?.text()
+            ?.trim().orEmpty()
+        val heat = meta.firstOrNull { it.contains("人收藏") || it.contains("万字") }
+            ?.substringBefore("万字")?.trim().orEmpty()
+        return NovelInfo(
+            title = title,
+            author = author,
+            status = status,
+            finUpdate = listOf(lastUpdate, latestChapter).filter { it.isNotBlank() }.joinToString(" · "),
+            imgUrl = cover,
+            introduce = description,
+            tag = tags,
+            heat = heat,
+            trending = "",
+            isAnimated = false,
+            source = NovelSource.BILINOVEL,
+            sourceUrl = canonicalNovelUrl(requestedUrl),
+            descriptionHtml = description
+        )
+    }
+
+    fun parseCatalog(html: String, id: String): List<Volume> {
+        val document = Jsoup.parse(html, DOMAIN)
+        val items = document.select(".volume-chapters > li")
+        if (items.isEmpty()) error("哔哩轻小说目录为空")
+
+        val volumes = mutableListOf<Volume>()
+        var volumeTitle = ""
+        var chapters = mutableListOf<Chapter>()
+        fun flush() {
+            if (chapters.isNotEmpty() || volumeTitle.isNotEmpty()) {
+                volumes += Volume(volumeTitle, chapters.toList())
+            }
+            chapters = mutableListOf()
+        }
+        items.forEach { item ->
+            when {
+                item.hasClass("chapter-bar") -> {
+                    flush()
+                    volumeTitle = (item.selectFirst("a h3")?.text()
+                        ?: item.selectFirst("h3")?.text()
+                        ?: item.selectFirst("a")?.text())
+                        ?.trim().orEmpty()
+                }
+                item.hasClass("volume-cover") -> Unit
+                item.hasClass("jsChapter") -> {
+                    val link = item.selectFirst("a[href]") ?: return@forEach
+                    val href = link.attr("href")
+                    if (href.contains("javascript", ignoreCase = true)) return@forEach
+                    val chapterTitle = link.selectFirst(".chapter-index")?.text()?.trim()
+                        ?: link.text().trim()
+                    chapters += Chapter(
+                        chapterTitle = chapterTitle,
+                        url = absoluteUrl(catalogUrl(id), href),
+                        cid = chapterIdFromUrl(href)
+                    )
+                }
+            }
+        }
+        flush()
+        if (volumes.none { it.chapters.isNotEmpty() }) {
+            val all = items.filter { it.hasClass("jsChapter") }.mapNotNull { item ->
+                val link = item.selectFirst("a[href]") ?: return@mapNotNull null
+                Chapter(
+                    link.selectFirst(".chapter-index")?.text()?.trim() ?: link.text().trim(),
+                    absoluteUrl(catalogUrl(id), link.attr("href")),
+                    chapterIdFromUrl(link.attr("href"))
+                )
+            }
+            if (all.isNotEmpty()) volumes += Volume("", all)
+        }
+        return volumes
+    }
+
+    fun parseChapter(html: String, url: String): BiliChapterPage {
+        val document = Jsoup.parse(html, DOMAIN)
+        val content = document.selectFirst("#acontent, .bcontent")
+            ?: error("哔哩轻小说正文结构无法识别")
+        content.select("script, style, ins, iframe, .tp, .bd").remove()
+        content.select("br").forEach { it.replaceWith(Element("p")) }
+        val title = document.selectFirst("#atitle")?.text()?.trim()
+        val navigation = pageUrlPattern.find(document.outerHtml())
+        val nextPage = navigation?.groupValues?.get(2)
+            ?.takeUnless { it.isBlank() || it.endsWith("/catalog") }
+            ?.let { absoluteUrl(url, it) }
+        val images = content.select("img").mapNotNull { imageUrl(it).takeIf(String::isNotBlank) }
+        val bodyHtml = content.html()
+        val text = content.select("p").map { it.text().trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("\n")
+            .ifBlank { content.text().trim() }
+        return BiliChapterPage(
+            title = title,
+            content = text,
+            contentHtml = bodyHtml,
+            images = images,
+            nextPageUrl = nextPage,
+            chapterId = chapterIdPattern.find(html)?.groupValues?.get(1)
+        )
+    }
+
+    /** A conservative HTML-to-plain-text conversion for reader content. */
+    fun htmlToText(html: String): String {
+        val root = Jsoup.parseBodyFragment(html).body()
+        root.select("br").forEach { it.replaceWith(TextNode("\n")) }
+        root.select("p, div, h1, h2, h3, h4, h5, h6, li").forEach {
+            it.appendChild(TextNode("\n"))
+        }
+        return root.text()
+            .replace(Regex("""[ \t\u00A0]+"""), " ")
+            .replace(Regex("""\s*\n\s*"""), "\n")
+            .trim()
+    }
+
+    /**
+     * Some old bilinovel pages use a character substitution table rather than
+     * paragraph shuffling. It is cheap to apply when present and harmless when
+     * absent.
+     */
+    fun restoreCharacterTable(html: String, content: String): String {
+        val script = html.substringAfter("new window", "")
+        if (script.isEmpty()) return content
+        var result = content
+        restoreSourcePattern.findAll(html).forEach { match ->
+            val from = decodeJavaScriptString(match.groupValues[1])
+            val to = decodeJavaScriptString(match.groupValues[2])
+            if (from.isNotEmpty()) result = result.replace(from, to)
+        }
+        return result
+    }
+
+    private fun decodeJavaScriptString(value: String): String =
+        decodeHexPattern.replace(value) { match ->
+            match.groupValues[1].toInt(16).toChar().toString()
+        }
+
+    fun imageUrl(element: Element): String {
+        val raw = element.attr("data-original").ifBlank { element.attr("data-src") }
+            .ifBlank { element.attr("data-lazy-src") }
+            .ifBlank { element.attr("src") }
+            .trim()
+        if (raw.isBlank() || raw.startsWith("data:")) return raw
+        return when {
+            raw.startsWith("//") -> "https:$raw"
+            raw.startsWith("http") -> raw
+            else -> absoluteUrl(DOMAIN, raw)
+        }
+    }
+
+    /**
+     * Bili illustrations are stored on readpai hosts. Mirrors the reference
+     * downloader's host fallback so one unavailable CDN node does not leave a
+     * hole in the chapter.
+     */
+    fun imageCandidates(url: String): List<String> {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return listOf(url)
+        if (uri.host?.matches(Regex("""img\d+\.readpai\.com""", RegexOption.IGNORE_CASE)) != true) {
+            return listOf(url)
+        }
+        return listOf(
+            url.replaceFirst(uri.host, "img1.readpai.com"),
+            url,
+            url.replaceFirst(uri.host, "img2.readpai.com")
+        ).distinct()
+    }
+
+    fun chapterPageToResponse(pages: List<BiliChapterPage>): ChapterContentResponse {
+        val content = pages.joinToString("\n\n") { it.content }.trim()
+        val html = pages.joinToString("") {
+            "<div>${restoreCharacterTable(it.contentHtml, it.contentHtml)}</div>"
+        }
+        val images = pages.flatMap { it.images }.distinct()
+        return ChapterContentResponse(
+            content = content,
+            image = images,
+            contentHtml = html
+        )
+    }
+
+    /**
+     * Replaces the catalog chapter URL with a source-aware reader identifier.
+     * Wenku8 keeps its numeric aid; Bili stores the source prefix on the book id.
+     */
+    fun toReaderVolumes(volumes: List<Volume>, storageId: String): List<Volume> =
+        volumes.map { volume ->
+            volume.copy(
+                chapters = volume.chapters.map { chapter ->
+                    chapter.copy(
+                        url = "${DOMAIN}/novel/${NovelSource.remoteId(storageId)}/${chapter.cid}.html"
+                    )
+                }
+            )
+        }
+
+    data class BiliChapterPage(
+        val title: String?,
+        val content: String,
+        val contentHtml: String,
+        val images: List<String>,
+        val nextPageUrl: String?,
+        val chapterId: String?
+    )
+}

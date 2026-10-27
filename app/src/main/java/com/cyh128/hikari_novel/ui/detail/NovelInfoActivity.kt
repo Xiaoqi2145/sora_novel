@@ -30,7 +30,7 @@ class NovelInfoActivity : BaseActivity<ActivityNovelInfoBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        viewModel.aid = intent.getStringExtra("aid")!!
+        viewModel.configureSource(intent.getStringExtra("aid")!!)
 
         setSupportActionBar(binding.tbANovelInfo)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)

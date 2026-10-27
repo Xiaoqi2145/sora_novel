@@ -10,5 +10,8 @@ data class NovelInfo (
      var tag: List<String>,
      var heat: String,
      var trending: String,
-     val isAnimated: Boolean
+     val isAnimated: Boolean,
+     val source: NovelSource = NovelSource.WENKU8,
+     val sourceUrl: String = "",
+     val descriptionHtml: String = ""
  )

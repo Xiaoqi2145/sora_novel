@@ -35,7 +35,7 @@ class DownloadActivity : AppCompatActivity() {
             onDelete = { aid -> lifecycleScope.launch { repository.deleteBookDownloads(aid) } },
             onBookClick = { aid ->
                 startActivity<DownloadDetailActivity> { putExtra("aid", aid) }
-            }
+            },
         )
         binding.rvDownload.layoutManager = LinearLayoutManager(this)
         binding.rvDownload.adapter = adapter

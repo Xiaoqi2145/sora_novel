@@ -27,7 +27,8 @@ data class Volume(
 data class Novel(
     val aid: String,
     val volume: List<Volume>,
-    val title: String = ""
+    val title: String = "",
+    val source: NovelSource = NovelSource.WENKU8
 ): Parcelable
 
 /** Canonical chapter references shared by both reader orientations. */

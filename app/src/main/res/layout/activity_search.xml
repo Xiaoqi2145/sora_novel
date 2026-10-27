@@ -73,6 +73,18 @@
             android:layout_height="wrap_content"
             android:text="@string/by_author" />
         </com.google.android.material.chip.ChipGroup>
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/b_a_search_import_bilinovel"
+          style="@style/Widget.GalIsland.Button.Outlined"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginLeft="@dimen/gi_page_inset"
+          android:layout_marginTop="@dimen/gi_space_sm"
+          android:layout_marginRight="@dimen/gi_page_inset"
+          android:minHeight="@dimen/gi_control_height"
+          android:text="@string/import_bilinovel"
+          app:icon="@drawable/ic_web"
+          app:iconGravity="textStart" />
         <TextView
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

@@ -13,6 +13,8 @@ import com.cyh128.hikari_novel.data.repository.ReaderRepository
 import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadTaskEntity
 import com.cyh128.hikari_novel.databinding.ActivityDownloadDetailBinding
 import com.cyh128.hikari_novel.databinding.ItemDownloadChapterBinding
+import com.cyh128.hikari_novel.ui.detail.NovelInfoActivity
+import com.cyh128.hikari_novel.util.startActivity
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -35,6 +37,13 @@ class DownloadDetailActivity : AppCompatActivity() {
         binding.rvDownloadDetail.layoutManager = LinearLayoutManager(this)
         binding.rvDownloadDetail.adapter = adapter
         val aid = intent.getStringExtra("aid") ?: return
+        binding.tbDownloadDetail.inflateMenu(com.cyh128.hikari_novel.R.menu.menu_act_download_detail)
+        binding.tbDownloadDetail.setOnMenuItemClickListener { item ->
+            if (item.itemId == com.cyh128.hikari_novel.R.id.menu_export_epub) {
+                startActivity<NovelInfoActivity> { putExtra("aid", aid) }
+                true
+            } else false
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 repository.observeDownloads(aid).collect { adapter.submitList(it) }

@@ -14,6 +14,10 @@ import com.cyh128.hikari_novel.data.repository.VisitHistoryRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.repository.ReaderRepository
 import com.cyh128.hikari_novel.data.model.ChapterRef
+import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.repository.BiliNovelRepository
+import com.cyh128.hikari_novel.data.repository.epub.EpubExporter
+import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
 import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfEntity
 import com.cyh128.hikari_novel.data.source.local.database.visit_history.VisitHistoryEntity
 import com.cyh128.hikari_novel.util.TimeUtil
@@ -22,6 +26,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.io.File
 
 @HiltViewModel
 class NovelInfoViewModel @Inject constructor(
@@ -31,12 +36,17 @@ class NovelInfoViewModel @Inject constructor(
     private val verticalReadRepository: VerticalReadRepository,
     private val horizontalReadRepository: HorizontalReadRepository,
     private val bookshelfRepository: BookshelfRepository,
-    private val readerRepository: ReaderRepository
+    private val readerRepository: ReaderRepository,
+    private val biliNovelRepository: BiliNovelRepository,
+    private val epubExporter: EpubExporter
 ) : ViewModel() {
     var novelInfo: NovelInfo? = null
     lateinit var novel: Novel private set
-    lateinit var aid: String
+    var aid: String = ""
     private var bid: String? = null
+    private var source: NovelSource = NovelSource.WENKU8
+    private var remoteId: String = ""
+    private var sourceUrl: String = ""
 
     private var isInBookshelf: Boolean = false
 
@@ -70,8 +80,24 @@ class NovelInfoViewModel @Inject constructor(
         }
     }
 
-    val novelUrl get() = "https://${wenku8Repository.getWenku8Node()}/modules/article/articleinfo.php?id=$aid"
-    private val chapterUrl get() = "https://${wenku8Repository.getWenku8Node()}/modules/article/reader.php?aid=$aid"
+    val novelUrl get() = sourceUrl.ifBlank {
+        if (source == NovelSource.BILINOVEL) {
+            "https://www.bilinovel.net/novel/$remoteId.html"
+        } else {
+            "https://${wenku8Repository.getWenku8Node()}/modules/article/articleinfo.php?id=$aid"
+        }
+    }
+    private val chapterUrl get() =
+        "https://${wenku8Repository.getWenku8Node()}/modules/article/reader.php?aid=$aid"
+
+    fun configureSource(storageId: String) {
+        if (aid == storageId && novelInfo != null) return
+        source = NovelSource.fromStorageId(storageId)
+        remoteId = NovelSource.remoteId(storageId)
+        aid = storageId
+        novelInfo = null
+        sourceUrl = ""
+    }
 
     fun deleteReadHistory(cid: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -97,9 +123,18 @@ class NovelInfoViewModel @Inject constructor(
 
     fun loadNovelAndChapter() {
         viewModelScope.launch(Dispatchers.IO) {
-            wenku8Repository.getNovelInfo(novelUrl)
+            val infoResult = if (source == NovelSource.BILINOVEL) {
+                biliNovelRepository.getNovelInfo("https://www.bilinovel.net/novel/$remoteId.html")
+            } else {
+                wenku8Repository.getNovelInfo(novelUrl)
+            }
+            infoResult
                 .onSuccess { success ->
                     novelInfo = success
+                    sourceUrl = success.sourceUrl
+                    if (source == NovelSource.BILINOVEL) {
+                        sendEvent(Event.InBookshelfEvent, "event_novel_info_content_fragment")
+                    }
                     getChapter()
                 }.onFailure { failure ->
                     sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
@@ -108,9 +143,21 @@ class NovelInfoViewModel @Inject constructor(
     }
 
     private suspend fun getChapter() {
-        wenku8Repository.getChapter(chapterUrl)
+        val result = if (source == NovelSource.BILINOVEL) {
+            biliNovelRepository.getCatalog(remoteId)
+        } else {
+            wenku8Repository.getChapter(chapterUrl)
+        }
+        result
             .onSuccess { success ->
-                novel = Novel(aid, success, novelInfo?.title.orEmpty())
+                novel = Novel(
+                    aid,
+                    if (source == NovelSource.BILINOVEL) {
+                        BiliNovelParser.toReaderVolumes(success, aid)
+                    } else success,
+                    novelInfo?.title.orEmpty(),
+                    source
+                )
                 addVisitHistory()
                 isInBookshelf()
                 sendEvent(Event.LoadSuccessEvent,"event_novel_info_activity")
@@ -189,8 +236,26 @@ class NovelInfoViewModel @Inject constructor(
         }
     }
 
+    fun exportEpub(
+        onProgress: (completed: Int, total: Int) -> Unit,
+        onResult: (Result<File>) -> Unit
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val info = novelInfo
+            if (info == null || !::novel.isInitialized) {
+                onResult(Result.failure(IllegalStateException("小说尚未加载完成")))
+                return@launch
+            }
+            val result = epubExporter.export(novel, info, onProgress)
+            launch(Dispatchers.Main) { onResult(result) }
+        }
+    }
+
     fun addOrRemoveBook() {
         viewModelScope.launch(Dispatchers.IO) {
+            if (source == NovelSource.BILINOVEL) {
+                return@launch
+            }
             if (isInBookshelf) { //在书架中时
                 removeNovel()
             } else {

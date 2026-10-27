@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [ChapterCacheEntity::class, ReaderProgressEntity::class, DownloadTaskEntity::class, DownloadBookEntity::class, BookmarkEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class ReaderDatabase : RoomDatabase() {

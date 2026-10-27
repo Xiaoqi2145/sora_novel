@@ -1,0 +1,39 @@
+package com.cyh128.hikari_novel.data.source.remote
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Optional replay against pages captured from the live site. The fixture is
+ * intentionally outside source control, so normal CI skips these checks.
+ */
+class BiliNovelLiveFixtureTest {
+    private val fixtureDir = File("..", ".epubwork/probe")
+
+    @Test
+    fun parsesLiveCatalogWhenFixtureExists() {
+        val file = File(fixtureDir, "catalog-live.html")
+        assumeTrue(file.isFile)
+        val volumes = BiliNovelParser.parseCatalog(file.readText(), "2207")
+        assertTrue(volumes.isNotEmpty())
+        assertTrue(volumes.sumOf { it.chapters.size } > 0)
+        assertTrue(volumes.first().volumeTitle.contains("海波家的付丧神"))
+        assertTrue(volumes.first().volumeTitle.contains("1"))
+    }
+
+    @Test
+    fun parsesLiveChapterWhenFixtureExists() {
+        val file = File(fixtureDir, "chapter-live.html")
+        assumeTrue(file.isFile)
+        val page = BiliNovelParser.parseChapter(
+            file.readText(),
+            "https://www.bilinovel.net/novel/2207/78533.html"
+        )
+        assertTrue(page.content.contains("网译版"))
+        assertTrue(page.content.length > 100)
+        assertEquals("78533", page.nextPageUrl?.substringAfterLast('/')?.substringBefore('_'))
+    }
+}

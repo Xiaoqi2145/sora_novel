@@ -14,7 +14,8 @@ data class ChapterCacheEntity(
     val imagesJson: String,
     val updatedAt: Long,
     val isDownloaded: Boolean,
-    val sizeBytes: Long
+    val sizeBytes: Long,
+    val contentHtml: String? = null
 )
 
 @Entity(tableName = "reader_progress", primaryKeys = ["aid", "cid"])

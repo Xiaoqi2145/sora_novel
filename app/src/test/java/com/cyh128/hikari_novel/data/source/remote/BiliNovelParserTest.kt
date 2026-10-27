@@ -1,0 +1,94 @@
+package com.cyh128.hikari_novel.data.source.remote
+
+import com.cyh128.hikari_novel.data.model.NovelSource
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BiliNovelParserTest {
+    @Test
+    fun recognizesBilinovelAndLinovelibUrls() {
+        assertTrue(BiliNovelParser.supportsUrl("https://www.bilinovel.com/novel/2207.html"))
+        assertTrue(BiliNovelParser.supportsUrl("https://www.linovelib.com/novel/2207/catalog"))
+        assertFalse(BiliNovelParser.supportsUrl("https://www.bilibili.com/read/cv123"))
+        assertEquals("2207", BiliNovelParser.novelId("https://www.linovelib.com/novel/2207.html"))
+        assertEquals("bili:2207", NovelSource.BILINOVEL.storageId("2207"))
+        assertEquals("2207", NovelSource.remoteId("bili:2207"))
+    }
+
+    @Test
+    fun parsesInfoAndCatalog() {
+        val info = BiliNovelParser.parseInfo(
+            """
+            <div id="bookDetailWrapper">
+              <div class="module-book-cover"><img src="/cover.jpg"/></div>
+              <h1 class="book-title">测试书名</h1>
+              <div class="book-rand-a"><span class="authorname"><a>作者甲</a></span></div>
+              <p class="book-meta">10.9 万字 | 连载</p>
+              <span class="tag-small-group"><em class="tag-small">奇幻</em></span>
+            </div>
+            <section id="bookSummary"><content>简介内容</content></section>
+            """.trimIndent(),
+            "https://www.linovelib.com/novel/2207.html"
+        )
+        assertEquals("测试书名", info.title)
+        assertEquals("作者甲", info.author)
+        assertEquals(NovelSource.BILINOVEL, info.source)
+        assertEquals("https://www.bilinovel.net/novel/2207.html", info.sourceUrl)
+
+        val volumes = BiliNovelParser.parseCatalog(
+            """
+            <ul class="volume-chapters">
+              <li class="chapter-bar chapter-li"><h3>第一卷</h3></li>
+              <li class="jsChapter"><a href="/novel/2207/100.html"><span>第一章</span></a></li>
+              <li class="chapter-bar chapter-li"><h3>第二卷</h3></li>
+              <li class="jsChapter"><a href="/novel/2207/101.html"><span>第二章</span></a></li>
+            </ul>
+            """.trimIndent(),
+            "2207"
+        )
+        assertEquals(2, volumes.size)
+        assertEquals("第一卷", volumes[0].volumeTitle)
+        assertEquals("100", volumes[0].chapters.single().cid)
+        assertEquals("https://www.bilinovel.net/novel/2207/101.html", volumes[1].chapters.single().url)
+    }
+
+    @Test
+    fun parsesChapterPaginationAndKeepsImageOrder() {
+        val page = BiliNovelParser.parseChapter(
+            """
+            <script>var ReadParams={url_previous:'/novel/2207/catalog',url_next:'/novel/2207/100_2.html'};</script>
+            <h1 id="atitle">第一章</h1>
+            <div id="acontent">
+              <p>第一段</p>
+              <img src="/images/one.jpg"/>
+              <p>第二段</p>
+            </div>
+            <script>var x={chapterid:'100'};</script>
+            """.trimIndent(),
+            "https://www.bilinovel.net/novel/2207/100.html"
+        )
+        assertEquals("第一章", page.title)
+        assertEquals("https://www.bilinovel.net/novel/2207/100_2.html", page.nextPageUrl)
+        assertEquals(listOf("https://www.bilinovel.net/images/one.jpg"), page.images)
+        assertTrue(page.content.contains("第一段"))
+        assertTrue(page.content.contains("第二段"))
+    }
+
+    @Test
+    fun restoreIsDeterministicAndKeepsFixedPrefix() {
+        val params = BiliNovelRestore.ShuffleParams(
+            fixedLength = 2,
+            seed = 7,
+            multiplier = 11,
+            increment = 3,
+            modulus = 101
+        )
+        val first = BiliNovelRestore.restoreOrder(8, params)
+        val second = BiliNovelRestore.restoreOrder(8, params)
+        assertEquals(first, second)
+        assertEquals(listOf(0, 1), first.take(2))
+        assertEquals((0 until 8).toSet(), first.toSet())
+    }
+}

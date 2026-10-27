@@ -11,6 +11,7 @@
 .DS_Store
 /build
 /captures
+.epubwork/
 .externalNativeBuild
 .cxx
 local.properties
