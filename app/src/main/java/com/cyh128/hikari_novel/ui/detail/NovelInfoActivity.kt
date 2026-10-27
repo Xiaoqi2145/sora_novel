@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 class NovelInfoActivity : BaseActivity<ActivityNovelInfoBinding>() {
     private val viewModel by lazy { ViewModelProvider(this)[NovelInfoViewModel::class.java] }
 
+    fun isLoggedIn(): Boolean = viewModel.isLoggedIn()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -41,13 +43,16 @@ class NovelInfoActivity : BaseActivity<ActivityNovelInfoBinding>() {
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@receiveEvent
 
             when (event) {
-                Event.LoadSuccessEvent -> {
+                is Event.NovelInfoLoadedEvent -> {
                     binding.lpiANovelInfo.hide()
                     viewModel.getLatestReadHistoryFlow().onEach {
                         binding.giDetailActionBar.visibility = if (it == null) View.GONE else View.VISIBLE
                     }.launchIn(lifecycleScope)
                     toNovelInfoContentScreen()
                 }
+
+                is Event.NovelCatalogLoadedEvent,
+                is Event.NovelCatalogFailedEvent -> Unit
 
                 is Event.NetworkErrorEvent -> {
                     MaterialAlertDialogBuilder(this@NovelInfoActivity)

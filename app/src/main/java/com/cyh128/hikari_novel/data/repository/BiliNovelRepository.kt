@@ -16,6 +16,8 @@ import javax.inject.Singleton
 class BiliNovelRepository @Inject constructor(
     private val network: Network
 ) {
+    private val searchCache = linkedMapOf<String, CachedSearch>()
+
     suspend fun getNovelInfo(url: String): Result<NovelInfo> = request {
         val html = network.biliGet(BiliNovelParser.canonicalNovelUrl(url))
         BiliNovelParser.parseInfo(html, url).copy(
@@ -47,7 +49,22 @@ class BiliNovelRepository @Inject constructor(
     }
 
     suspend fun searchNovel(keyword: String): Result<NovelCoverResponse> = request {
-        BiliNovelParser.parseSearch(network.biliSearch(keyword))
+        val cacheKey = keyword.trim()
+        synchronized(searchCache) {
+            searchCache[cacheKey]
+                ?.takeIf { System.currentTimeMillis() - it.createdAt < SEARCH_CACHE_MS }
+                ?.response
+        } ?: BiliNovelParser.parseSearch(network.biliSearch(keyword)).also { response ->
+            synchronized(searchCache) {
+                searchCache[cacheKey] = CachedSearch(
+                    response = response,
+                    createdAt = System.currentTimeMillis()
+                )
+                if (searchCache.size > MAX_SEARCH_CACHE_ENTRIES) {
+                    searchCache.remove(searchCache.keys.first())
+                }
+            }
+        }
     }
 
     /** URL used by the reader for a chapter id in this book. */
@@ -109,5 +126,12 @@ class BiliNovelRepository @Inject constructor(
         const val MAX_ATTEMPTS = 3
         const val MAX_PAGES_PER_CHAPTER = 20
         const val REQUEST_INTERVAL_MS = 250L
+        const val SEARCH_CACHE_MS = 5 * 60 * 1000L
+        const val MAX_SEARCH_CACHE_ENTRIES = 20
     }
+
+    private data class CachedSearch(
+        val response: NovelCoverResponse,
+        val createdAt: Long
+    )
 }

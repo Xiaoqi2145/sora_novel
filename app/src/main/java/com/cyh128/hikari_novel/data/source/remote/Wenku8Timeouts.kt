@@ -24,7 +24,7 @@ package com.cyh128.hikari_novel.data.source.remote
  * connection still fails instead of waiting forever.
  */
 object Wenku8Timeouts {
-    const val CONNECT_SECONDS = 15L
-    const val READ_SECONDS = 60L
-    const val WRITE_SECONDS = 30L
+    const val CONNECT_SECONDS = 10L
+    const val READ_SECONDS = 30L
+    const val WRITE_SECONDS = 20L
 }

@@ -42,11 +42,13 @@ class NovelInfoViewModel @Inject constructor(
 ) : ViewModel() {
     var novelInfo: NovelInfo? = null
     lateinit var novel: Novel private set
+    private var catalog: Novel? = null
     var aid: String = ""
     private var bid: String? = null
     private var source: NovelSource = NovelSource.WENKU8
     private var remoteId: String = ""
     private var sourceUrl: String = ""
+    private var catalogRequestStarted = false
 
     private var isInBookshelf: Boolean = false
 
@@ -96,8 +98,14 @@ class NovelInfoViewModel @Inject constructor(
         remoteId = NovelSource.remoteId(storageId)
         aid = storageId
         novelInfo = null
+        catalog = null
         sourceUrl = ""
+        catalogRequestStarted = false
     }
+
+    fun hasCatalog(): Boolean = catalog != null
+
+    fun catalogOrNull(): Novel? = catalog
 
     fun deleteReadHistory(cid: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -121,6 +129,8 @@ class NovelInfoViewModel @Inject constructor(
         }
     }
 
+    fun isLoggedIn(): Boolean = wenku8Repository.hasStoredLogin()
+
     fun loadNovelAndChapter() {
         viewModelScope.launch(Dispatchers.IO) {
             val infoResult = if (source == NovelSource.BILINOVEL) {
@@ -135,6 +145,10 @@ class NovelInfoViewModel @Inject constructor(
                     if (source == NovelSource.BILINOVEL) {
                         sendEvent(Event.InBookshelfEvent, "event_novel_info_content_fragment")
                     }
+                    sendEvent(
+                        Event.NovelInfoLoadedEvent(success),
+                        "event_novel_info_activity"
+                    )
                     getChapter()
                 }.onFailure { failure ->
                     sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
@@ -142,7 +156,16 @@ class NovelInfoViewModel @Inject constructor(
             }
     }
 
+    fun loadCatalogIfNeeded() {
+        if (hasCatalog() || catalogRequestStarted) return
+        catalogRequestStarted = true
+        viewModelScope.launch(Dispatchers.IO) {
+            getChapter()
+        }
+    }
+
     private suspend fun getChapter() {
+        catalogRequestStarted = true
         val result = if (source == NovelSource.BILINOVEL) {
             biliNovelRepository.getCatalog(remoteId)
         } else {
@@ -158,11 +181,27 @@ class NovelInfoViewModel @Inject constructor(
                     novelInfo?.title.orEmpty(),
                     source
                 )
+                catalog = novel
                 addVisitHistory()
                 isInBookshelf()
-                sendEvent(Event.LoadSuccessEvent,"event_novel_info_activity")
+                sendEvent(
+                    Event.NovelCatalogLoadedEvent(novel),
+                    "event_novel_info_activity"
+                )
+                sendEvent(
+                    Event.NovelCatalogLoadedEvent(novel),
+                    "event_novel_info_content_fragment"
+                )
             }.onFailure { failure ->
-                sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
+                catalogRequestStarted = false
+                sendEvent(
+                    Event.NovelCatalogFailedEvent(failure.message),
+                    "event_novel_info_activity"
+                )
+                sendEvent(
+                    Event.NovelCatalogFailedEvent(failure.message),
+                    "event_novel_info_content_fragment"
+                )
             }
     }
 
@@ -215,6 +254,10 @@ class NovelInfoViewModel @Inject constructor(
 
     fun voteNovel() {
         viewModelScope.launch(Dispatchers.IO) {
+            if (!wenku8Repository.hasStoredLogin()) {
+                sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
+                return@launch
+            }
             wenku8Repository.novelVote(aid)
                 .onSuccess { success ->
                     sendEvent(Event.VoteSuccessEvent(success),"event_novel_info_content_fragment")
@@ -253,6 +296,10 @@ class NovelInfoViewModel @Inject constructor(
 
     fun addOrRemoveBook() {
         viewModelScope.launch(Dispatchers.IO) {
+            if (!wenku8Repository.hasStoredLogin()) {
+                sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
+                return@launch
+            }
             if (source == NovelSource.BILINOVEL) {
                 return@launch
             }

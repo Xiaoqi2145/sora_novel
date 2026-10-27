@@ -21,6 +21,7 @@ import com.cyh128.hikari_novel.ui.detail.comment.CommentActivity
 import com.cyh128.hikari_novel.ui.read.catalog.ReadChapterCatalogBottomSheet
 import com.cyh128.hikari_novel.ui.main.home.search.SearchActivity
 import com.cyh128.hikari_novel.ui.other.PhotoViewActivity
+import com.cyh128.hikari_novel.ui.splash.LoginActivity
 import com.cyh128.hikari_novel.util.startActivity
 import com.cyh128.hikari_novel.util.openUrl
 import com.drake.channel.receiveEvent
@@ -38,6 +39,19 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
 
         receiveEvent<Event>("event_novel_info_content_fragment") { event ->
             when (event) {
+                is Event.NovelCatalogLoadedEvent -> {
+                    if (chapterAdapter == null && viewModel.hasCatalog()) {
+                        buildChapterAdapter()
+                    } else {
+                        chapterAdapter?.notifyDataSetChanged()
+                    }
+                    binding.ervFNovelInfoContent.visibility = View.VISIBLE
+                }
+
+                is Event.NovelCatalogFailedEvent -> {
+                    binding.ervFNovelInfoContent.visibility = View.GONE
+                }
+
                 Event.AddToBookshelfFailure -> {
                     MaterialAlertDialogBuilder(requireActivity())
                         .setIcon(R.drawable.ic_error)
@@ -60,6 +74,12 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                         setRemoveNovelButton()
                     }
                     binding.bFNovelInfoContentBookshelf.isEnabled = true
+                }
+
+                Event.LoginRequiredEvent -> {
+                    binding.bFNovelInfoContentBookshelf.isEnabled = true
+                    binding.bFNovelInfoContentVote.isEnabled = true
+                    showLoginRequired()
                 }
 
                 Event.NotInBookshelfEvent -> {
@@ -88,6 +108,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
             viewModel.isInBookshelf()
             initView()
             initListener()
+            viewModel.loadCatalogIfNeeded()
         }
     }
 
@@ -154,101 +175,116 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
 
             }
 
-            chapterAdapter = NovelChapterListAdapter(
-                novel = viewModel.novel,
-                onItemClick = { volumePos: Int, chapterPos: Int ->
-                    if (viewModel.readOrientation == ReaderOrientation.Vertical) {
-                        startActivity<com.cyh128.hikari_novel.ui.read.vertical.ReadActivity> {
-                            putExtra(
-                                "data",
-                                ReadParcel(viewModel.novel, volumePos, chapterPos, false)
-                            )
-                        }
-                    } else {
-                        startActivity<com.cyh128.hikari_novel.ui.read.horizontal.ReadActivity> {
-                            putExtra(
-                                "data",
-                                ReadParcel(viewModel.novel, volumePos, chapterPos, false)
-                            )
-                        }
+        }
+        buildChapterAdapter()
+    }
+
+    private fun buildChapterAdapter() {
+        if (!viewModel.hasCatalog() || chapterAdapter != null) {
+            if (!viewModel.hasCatalog()) binding.ervFNovelInfoContent.visibility = View.INVISIBLE
+            return
+        }
+        val catalog = viewModel.catalogOrNull() ?: return
+        chapterAdapter = NovelChapterListAdapter(
+            novel = catalog,
+            onItemClick = { volumePos: Int, chapterPos: Int ->
+                if (viewModel.readOrientation == ReaderOrientation.Vertical) {
+                    startActivity<com.cyh128.hikari_novel.ui.read.vertical.ReadActivity> {
+                        putExtra(
+                            "data",
+                            ReadParcel(catalog, volumePos, chapterPos, false)
+                        )
                     }
-                },
-                onButtonClick = { cid ->
-                    MaterialAlertDialogBuilder(requireActivity())
-                        .setTitle(R.string.delete)
-                        .setMessage(R.string.delete_reading_history_tip)
-                        .setIcon(R.drawable.ic_delete_history)
-                        .setNegativeButton(R.string.no, null)
-                        .setPositiveButton(R.string.yes) { _, _ ->
-                            viewModel.deleteReadHistory(cid)
-                        }
-                        .show()
-                },
-                onGroupItemChangeListener = { group, binding ->
-                    viewModel.getReadHistoryByVolumeFlow(group).onEach {
-                        if (it.isNullOrEmpty()) {
-                            binding.tvIChapterVcssCompleted.text = getString(R.string.unread)
-                            binding.tvIChapterVcss.isEnabled = true
-                            binding.tvIChapterVcssCompleted.isEnabled = true
-                        } else if (it.size == viewModel.novel.volume[group].chapters.size) {
-                            var isAllRead = false
-                            it.forEach { entity -> isAllRead = entity.progressPercent == 100 }
-                            if (isAllRead) {
-                                binding.tvIChapterVcssCompleted.text = getString(R.string.completed_reading)
-                                binding.tvIChapterVcss.isEnabled = false
-                                binding.tvIChapterVcssCompleted.isEnabled = false
-                            } else {
-                                binding.tvIChapterVcssCompleted.text = getString(R.string.partly_completed_reading)
-                                binding.tvIChapterVcss.isEnabled = true
-                                binding.tvIChapterVcssCompleted.isEnabled = true
-                            }
+                } else {
+                    startActivity<com.cyh128.hikari_novel.ui.read.horizontal.ReadActivity> {
+                        putExtra(
+                            "data",
+                            ReadParcel(catalog, volumePos, chapterPos, false)
+                        )
+                    }
+                }
+            },
+            onButtonClick = { cid ->
+                MaterialAlertDialogBuilder(requireActivity())
+                    .setTitle(R.string.delete)
+                    .setMessage(R.string.delete_reading_history_tip)
+                    .setIcon(R.drawable.ic_delete_history)
+                    .setNegativeButton(R.string.no, null)
+                    .setPositiveButton(R.string.yes) { _, _ ->
+                        viewModel.deleteReadHistory(cid)
+                    }
+                    .show()
+            },
+            onGroupItemChangeListener = { group, binding ->
+                viewModel.getReadHistoryByVolumeFlow(group).onEach {
+                    if (it.isNullOrEmpty()) {
+                        binding.tvIChapterVcssCompleted.text = getString(R.string.unread)
+                        binding.tvIChapterVcss.isEnabled = true
+                        binding.tvIChapterVcssCompleted.isEnabled = true
+                    } else if (it.size == catalog.volume[group].chapters.size) {
+                        var isAllRead = false
+                        it.forEach { entity -> isAllRead = entity.progressPercent == 100 }
+                        if (isAllRead) {
+                            binding.tvIChapterVcssCompleted.text = getString(R.string.completed_reading)
+                            binding.tvIChapterVcss.isEnabled = false
+                            binding.tvIChapterVcssCompleted.isEnabled = false
                         } else {
                             binding.tvIChapterVcssCompleted.text = getString(R.string.partly_completed_reading)
                             binding.tvIChapterVcss.isEnabled = true
                             binding.tvIChapterVcssCompleted.isEnabled = true
                         }
-                    }.launchIn(lifecycleScope)
-                },
-                onChildItemChangeListener = { group, child, binding ->
-                    viewModel.getReadHistoryByCidFlow(viewModel.novel.volume[group].chapters[child].cid).onEach {
-                        if (it == null) {
-                            binding.bIChapterCcss.visibility = View.INVISIBLE
+                    } else {
+                        binding.tvIChapterVcssCompleted.text = getString(R.string.partly_completed_reading)
+                        binding.tvIChapterVcss.isEnabled = true
+                        binding.tvIChapterVcssCompleted.isEnabled = true
+                    }
+                }.launchIn(lifecycleScope)
+            },
+            onChildItemChangeListener = { group, child, binding ->
+                viewModel.getReadHistoryByCidFlow(catalog.volume[group].chapters[child].cid).onEach {
+                    if (it == null) {
+                        binding.bIChapterCcss.visibility = View.INVISIBLE
 
-                            binding.tvIChapterCcssCompleted.text = getString(R.string.unread)
-                            binding.tvIChapterCcss.isEnabled = true
-                            binding.tvIChapterCcssCompleted.isEnabled = true
+                        binding.tvIChapterCcssCompleted.text = getString(R.string.unread)
+                        binding.tvIChapterCcss.isEnabled = true
+                        binding.tvIChapterCcssCompleted.isEnabled = true
 
-                            binding.tvIChapterCcssLatest.text = null
-                            return@onEach
-                        } else if (it.progressPercent == 100) {
-                            binding.bIChapterCcss.visibility = View.VISIBLE
+                        binding.tvIChapterCcssLatest.text = null
+                        return@onEach
+                    } else if (it.progressPercent == 100) {
+                        binding.bIChapterCcss.visibility = View.VISIBLE
 
-                            binding.tvIChapterCcssCompleted.text = getString(R.string.completed_reading)
-                            binding.tvIChapterCcss.isEnabled = false
-                            binding.tvIChapterCcssCompleted.isEnabled = false
-                        } else {
-                            binding.bIChapterCcss.visibility = View.VISIBLE
+                        binding.tvIChapterCcssCompleted.text = getString(R.string.completed_reading)
+                        binding.tvIChapterCcss.isEnabled = false
+                        binding.tvIChapterCcssCompleted.isEnabled = false
+                    } else {
+                        binding.bIChapterCcss.visibility = View.VISIBLE
 
-                            binding.tvIChapterCcssCompleted.text = "${it.progressPercent}%"
-                            binding.tvIChapterCcss.isEnabled = true
-                            binding.tvIChapterCcssCompleted.isEnabled = true
-                        }
+                        binding.tvIChapterCcssCompleted.text = "${it.progressPercent}%"
+                        binding.tvIChapterCcss.isEnabled = true
+                        binding.tvIChapterCcssCompleted.isEnabled = true
+                    }
 
-                        if (it.isLatest) binding.tvIChapterCcssLatest.text = getString(R.string.last_read)
-                        else binding.tvIChapterCcssLatest.text = null
-                    }.launchIn(lifecycleScope)
-                }
-            )
-
-            ervFNovelInfoContent.apply {
-                layoutManager = LinearLayoutManager(context)
-                adapter = chapterAdapter
+                    if (it.isLatest) binding.tvIChapterCcssLatest.text = getString(R.string.last_read)
+                    else binding.tvIChapterCcssLatest.text = null
+                }.launchIn(lifecycleScope)
             }
+        )
+
+        binding.ervFNovelInfoContent.apply {
+            layoutManager = LinearLayoutManager(context)
+            adapter = chapterAdapter
         }
     }
 
     private fun initListener() {
         binding.bFNovelInfoContentComment.setOnClickListener {
+            if (viewModel.novelInfo?.source == NovelSource.WENKU8 &&
+                !(requireActivity() as? NovelInfoActivity)?.isLoggedIn().let { it == true }
+            ) {
+                showLoginRequired()
+                return@setOnClickListener
+            }
             startActivity<CommentActivity> {
                 putExtra("aid", viewModel.aid)
             }
@@ -327,6 +363,17 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 putExtra("url", viewModel.novelInfo!!.imgUrl)
             }
         }
+    }
+
+    private fun showLoginRequired() {
+        MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(R.string.login_required)
+            .setMessage(R.string.login_required_action)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.login) { _, _ ->
+                startActivity<LoginActivity>()
+            }
+            .show()
     }
 
     private fun setRemoveNovelButton() {

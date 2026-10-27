@@ -8,6 +8,7 @@ import com.cyh128.hikari_novel.data.model.EmptyException
 import com.cyh128.hikari_novel.data.model.HomeBlock
 import com.cyh128.hikari_novel.data.model.InFiveSecondException
 import com.cyh128.hikari_novel.data.model.LoginResponse
+import com.cyh128.hikari_novel.data.model.LoginSession
 import com.cyh128.hikari_novel.data.model.NetworkException
 import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
@@ -59,6 +60,24 @@ class Wenku8Repository @Inject constructor(
         }
     private val sessionCookie: String
         get() = cookie ?: ""
+
+    /**
+     * Whether the stored Wenku8 session can be used for account-only actions.
+     * App entry stays anonymous-friendly; this gate is applied per action.
+     */
+    fun hasStoredLogin(): Boolean = LoginSession.isUsable(
+        username = username,
+        password = password,
+        cookie = cookie,
+        expiresAt = expDate
+    )
+
+    fun clearLoginInfo() {
+        username = null
+        password = null
+        expDate = null
+        cookie = null
+    }
 
     //登录
     suspend fun login(

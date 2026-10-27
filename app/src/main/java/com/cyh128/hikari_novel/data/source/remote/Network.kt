@@ -11,6 +11,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.CancellationException
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -18,6 +20,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Singleton
 class Network @Inject constructor() {
+    private val biliCookies = BiliSearchSession().apply { put("night", "0") }
+    private val biliSearchLock = Any()
+
     /**
      * Shared client for image downloads.
      *
@@ -73,7 +78,11 @@ class Network @Inject constructor() {
         var last: Throwable? = null
         for (searchUrl in BiliNovelParser.searchUrls()) {
             try {
-                return@withContext searchBiliOnDomain(searchUrl, keyword)
+                return@withContext withTimeout(BILI_SEARCH_TOTAL_SECONDS * 1000) {
+                    searchBiliOnDomain(searchUrl, keyword)
+                }
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Throwable) {
                 last = error
             }
@@ -82,9 +91,16 @@ class Network @Inject constructor() {
     }
 
     private suspend fun searchBiliOnDomain(searchUrl: String, keyword: String): String {
-        val cookies = linkedMapOf("night" to "0")
+        val cookies = synchronized(biliSearchLock) {
+            BiliSearchSession().apply { replaceWith(biliCookies.snapshot()) }
+        }
 
-        fun request(url: String, accept: String, form: FormBody? = null): okhttp3.Response {
+        fun request(
+            url: String,
+            accept: String,
+            form: FormBody? = null,
+            referer: String = searchUrl
+        ): okhttp3.Response {
             val callClient = biliClient.newBuilder()
                 .connectTimeout(BILI_SEARCH_CONNECT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
                 .readTimeout(BILI_SEARCH_READ_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
@@ -96,65 +112,96 @@ class Network @Inject constructor() {
                 .header("User-Agent", BILI_USER_AGENT)
                 .header("Accept", accept)
                 .header("Accept-Language", "zh-CN,zh;q=0.9")
-                .header("Referer", searchUrl)
-                .header("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+                .header("Referer", referer)
+                .header("Cookie", cookies.header())
             if (form == null) builder.get() else builder.post(form)
             val response = callClient.newCall(builder.build()).execute()
             response.headers("Set-Cookie").forEach { header ->
-                val pair = header.substringBefore(';')
-                val name = pair.substringBefore('=', "").trim()
-                val value = pair.substringAfter('=', "").trim()
-                if (name.isNotEmpty()) {
-                    if (value.isEmpty()) cookies.remove(name) else cookies[name] = value
-                }
+                cookies.capture(header)
+            }
+            synchronized(biliSearchLock) {
+                biliCookies.replaceWith(cookies.snapshot())
             }
             return response
         }
 
-        retryBiliSearch {
-            request("$searchUrl?search_guard=css", "text/css,*/*;q=0.1")
-                .use { response ->
+        if (!cookies.has("jieqiSearchCss")) {
+            retryBiliSearch {
+                request("$searchUrl?search_guard=css", "text/css,*/*;q=0.1")
+                    .use { response ->
+                        if (!response.isSuccessful) error("HTTP ${response.code}")
+                        response.body?.string()
+                    }
+            }
+        }
+
+        if (!cookies.has("jieqiSearchJs")) {
+            retryBiliSearch {
+                request(
+                    "$searchUrl?search_guard=js",
+                    "application/javascript,*/*;q=0.1"
+                ).use { response ->
+                    if (!response.isSuccessful) error("HTTP ${response.code}")
+                    val script = response.body?.string().orEmpty()
+                    cookies.captureScript(script)
+                }
+            }
+        }
+
+        if (!cookies.has("jieqiSearchTicket")) {
+            retryBiliSearch {
+                request(
+                    "$searchUrl?search_guard=redeem&r=${System.currentTimeMillis()}",
+                    "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+                ).use { response ->
                     if (!response.isSuccessful) error("HTTP ${response.code}")
                     response.body?.string()
                 }
-        }
-
-        retryBiliSearch {
-            request(
-                "$searchUrl?search_guard=js",
-                "application/javascript,*/*;q=0.1"
-            ).use { response ->
-                if (!response.isSuccessful) error("HTTP ${response.code}")
-                val script = response.body?.string().orEmpty()
-                Regex("""jieqiSearchJs=([^;]+)""").find(script)?.groupValues?.get(1)?.let {
-                    cookies["jieqiSearchJs"] = it
-                }
             }
         }
 
-        retryBiliSearch {
-            request(
-                "$searchUrl?search_guard=redeem",
-                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-            ).use { response ->
-                if (!response.isSuccessful) error("HTTP ${response.code}")
-                response.body?.string()
-            }
-        }
-
-        return retryBiliSearch {
+        suspend fun submitSearch(includeTicket: Boolean): String {
             val form = FormBody.Builder().add("searchkey", keyword).build()
-            request(
-                searchUrl,
-                "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                form
-            ).use { response ->
-                if (!response.isSuccessful) error("HTTP ${response.code}")
-                response.body?.string().orEmpty().ifBlank {
-                    error("哔哩轻小说搜索校验失败，请稍后重试")
+            val requestCookies = if (includeTicket) cookies else {
+                BiliSearchSession().apply {
+                    cookies.snapshot().filterKeys { it != "jieqiSearchTicket" }
+                        .forEach { (name, value) -> put(name, value) }
                 }
             }
+            val callClient = biliClient.newBuilder()
+                .connectTimeout(BILI_SEARCH_CONNECT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(BILI_SEARCH_READ_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .writeTimeout(BILI_SEARCH_WRITE_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .callTimeout(BILI_SEARCH_CALL_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+                .followRedirects(false)
+                .build()
+            val request = Request.Builder()
+                .url(searchUrl)
+                .header("User-Agent", BILI_USER_AGENT)
+                .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                .header("Accept-Language", "zh-CN,zh;q=0.9")
+                .header("Referer", searchUrl)
+                .header("Cookie", requestCookies.header())
+                .post(form)
+                .build()
+            return callClient.newCall(request).execute().use { response ->
+                response.headers("Set-Cookie").forEach { cookies.capture(it) }
+                val location = response.header("Location")
+                val body = response.body?.string().orEmpty()
+                if (response.code in 300..399 && !location.isNullOrBlank()) {
+                    return BiliNovelParser.absoluteUrl(searchUrl, location).let { target ->
+                        biliGet(target, searchUrl)
+                    }
+                }
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                if (body.isBlank() && includeTicket) {
+                    return submitSearch(includeTicket = false)
+                }
+                body.ifBlank { error("哔哩轻小说搜索校验失败，请稍后重试") }
+            }
         }
+
+        return retryBiliSearch { submitSearch(includeTicket = true) }
     }
 
     private suspend fun <T> retryBiliSearch(block: suspend () -> T): T {
@@ -280,9 +327,10 @@ class Network @Inject constructor() {
         const val BILI_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
         const val BILI_SEARCH_CONNECT_SECONDS = 8L
-        const val BILI_SEARCH_READ_SECONDS = 15L
-        const val BILI_SEARCH_WRITE_SECONDS = 15L
-        const val BILI_SEARCH_CALL_SECONDS = 25L
+        const val BILI_SEARCH_READ_SECONDS = 12L
+        const val BILI_SEARCH_WRITE_SECONDS = 12L
+        const val BILI_SEARCH_CALL_SECONDS = 20L
+        const val BILI_SEARCH_TOTAL_SECONDS = 55L
         const val BILI_SEARCH_ATTEMPTS = 2
         const val BILI_SEARCH_RETRY_DELAY_MS = 250L
     }

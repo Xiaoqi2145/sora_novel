@@ -3,6 +3,9 @@ package com.cyh128.hikari_novel.data.model
 sealed class Event {
     data object LoadSuccessEvent: Event() //加载内容成功
     data class NetworkErrorEvent(val msg: String?): Event() //网络错误
+    data class NovelInfoLoadedEvent(val info: NovelInfo): Event() //小说信息已加载
+    data class NovelCatalogLoadedEvent(val novel: Novel): Event() //章节目录已加载
+    data class NovelCatalogFailedEvent(val message: String?): Event() //章节目录加载失败
 
     /** Scoped vertical-reader load events; unlike LoadSuccessEvent these cannot
      * be consumed by a different reader instance. */
@@ -25,6 +28,7 @@ sealed class Event {
     data object NotInBookshelfEvent: Event() //此书不在书架中
     data object AddToBookshelfFailure: Event() //添加书架失败
     data object SearchInitSuccessEvent: Event() //初始化内容页面成功
+    data object LoginRequiredEvent: Event() //操作需要登录
     data object SearchResultEmptyEvent: Event() //搜索内容为空
     data object SearchLoadErrorCauseByInFiveSecondEvent: Event() //加载失败，因为5秒限制
     data object SearchInitErrorCauseByInFiveSecondEvent: Event() //初始化内容页面失败，因为5秒限制

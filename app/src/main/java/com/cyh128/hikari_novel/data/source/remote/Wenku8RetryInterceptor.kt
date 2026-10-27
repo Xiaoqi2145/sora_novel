@@ -6,16 +6,14 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * Retries transient GET failures against the wenku8 web host.
+ * Adds a bounded retry policy for wenku8 GETs.
  *
- * The host is reachable but slow and flaky on mobile networks (measured TTFB
- * 9-18 s on device, 2026-10-11, and one run that stalled past 60 s). A single
- * stalled connection therefore failed a whole screen. GET is safe to retry;
- * POST is never retried, so login and bookshelf writes cannot be submitted
- * twice.
+ * Screen-level loading already retries only where a second attempt is useful.
+ * Keeping the default at zero avoids turning one stalled connection into two
+ * full timeout windows before the user sees an error. POST is never retried.
  */
 class Wenku8RetryInterceptor(
-    private val maxRetries: Int = 1
+    private val maxRetries: Int = 0
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()

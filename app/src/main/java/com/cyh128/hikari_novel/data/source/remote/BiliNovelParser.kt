@@ -22,7 +22,7 @@ import java.net.URI
  */
 object BiliNovelParser {
     const val DOMAIN = "https://www.bilinovel.net"
-    private val searchDomains = listOf(DOMAIN, "https://www.bilinovel.com")
+    private val searchDomains = listOf(DOMAIN)
     private val novelIdPattern = Regex("""(?:linovelib|bilinovel)\.(?:com|net)/(?:novel|download)/(\d+)""")
     private val siteNovelIdPattern = Regex("""/(?:novel|download)/(\d+)(?=[/?#]|$)""")
     private val pageUrlPattern = Regex("""url_previous:'(.*?)',url_next:'(.*?)'""")

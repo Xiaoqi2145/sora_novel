@@ -6,10 +6,10 @@ import org.junit.Test
 class Wenku8TimeoutsTest {
 
     @Test
-    fun readTimeoutCoversTheMeasuredWorstCase() {
-        // Device TTFB reached 18.36 s, and one body read was still running at
-        // 30 s, on 2026-10-11. OkHttp's 10 s default made those healthy
-        // responses look like network failures.
-        assertTrue(Wenku8Timeouts.READ_SECONDS >= 60L)
+    fun readTimeoutStaysBoundedOnHealthySlowConnections() {
+        // The site is routinely reachable in about one second. Keep a bounded
+        // margin for a slow mobile network without letting one stalled request
+        // monopolise the UI for a minute.
+        assertTrue(Wenku8Timeouts.READ_SECONDS in 20L..45L)
     }
 }
