@@ -161,6 +161,9 @@ class Network @Inject constructor(
                 cookies.remove("jieqiSearchJs")
                 result = submitGuardedSearch(searchUrl, keyword, cookies, deadline)
             }
+            // A blank body is also what the site returns for a keyword it does
+            // not match, so the caller must not report this as a network error.
+            // BiliNovelParser turns the empty document into an empty result set.
             result
         } finally {
             cookies.remove("jieqiSearchTicket")

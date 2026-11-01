@@ -146,6 +146,10 @@ class BiliNovelRepository @Inject constructor(
                 throw error
             } catch (error: Throwable) {
                 last = error
+                // An access denial covers the whole host, so retrying after a
+                // sub-second pause only spends the user's time and adds load to
+                // a network the site is already refusing.
+                if (error is BiliHttpException && error.isAccessDenied) break
                 if (attempt == MAX_ATTEMPTS) break
                 val waitMillis = if (error is BiliHttpException) {
                     error.retryAfterMillis?.coerceIn(500L, 4_000L)

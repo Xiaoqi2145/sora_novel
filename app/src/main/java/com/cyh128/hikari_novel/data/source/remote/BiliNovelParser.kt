@@ -325,6 +325,11 @@ object BiliNovelParser {
      * Bili illustrations are stored on readpai hosts. Mirrors the reference
      * downloader's host fallback so one unavailable CDN node does not leave a
      * hole in the chapter.
+     *
+     * The mirrors are not equally healthy: a live probe found img3 answering
+     * while img1 and img2 timed out on the same file. Try the URL the page
+     * actually served first, then the remaining mirrors, so a flaky node costs
+     * one request instead of an empty illustration.
      */
     fun imageCandidates(url: String): List<String> {
         val uri = runCatching { URI(url) }.getOrNull() ?: return listOf(url)
@@ -332,8 +337,9 @@ object BiliNovelParser {
             return listOf(url)
         }
         return listOf(
-            url.replaceFirst(uri.host, "img1.readpai.com"),
             url,
+            url.replaceFirst(uri.host, "img3.readpai.com"),
+            url.replaceFirst(uri.host, "img1.readpai.com"),
             url.replaceFirst(uri.host, "img2.readpai.com")
         ).distinct()
     }

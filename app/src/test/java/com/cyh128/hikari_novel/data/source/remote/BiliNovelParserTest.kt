@@ -134,6 +134,39 @@ class BiliNovelParserTest {
     }
 
     @Test
+    fun illustrationCandidatesTryTheServedHostBeforeMirrors() {
+        val candidates = BiliNovelParser.imageCandidates(
+            "https://img3.readpai.com/2/2083/121098/78438.jpg"
+        )
+        assertEquals("https://img3.readpai.com/2/2083/121098/78438.jpg", candidates.first())
+        // img3 is both the served host and a mirror, so the list stays at three.
+        assertEquals(3, candidates.size)
+        assertEquals(
+            listOf(
+                "https://img3.readpai.com/2/2083/121098/78438.jpg",
+                "https://img1.readpai.com/2/2083/121098/78438.jpg",
+                "https://img2.readpai.com/2/2083/121098/78438.jpg"
+            ),
+            candidates
+        )
+
+        // A node that was not part of the original host still leads with itself.
+        val fromOther = BiliNovelParser.imageCandidates(
+            "https://img2.readpai.com/2/2083/121098/78439.jpg"
+        )
+        assertEquals("https://img2.readpai.com/2/2083/121098/78439.jpg", fromOther.first())
+        assertEquals(3, fromOther.distinct().size)
+
+        // Non-readpai hosts keep their single URL.
+        assertEquals(
+            listOf("https://www.bilinovel.net/files/article/image/4/4672/4672s.jpg"),
+            BiliNovelParser.imageCandidates(
+                "https://www.bilinovel.net/files/article/image/4/4672/4672s.jpg"
+            )
+        )
+    }
+
+    @Test
     fun restoreIsDeterministicAndKeepsFixedPrefix() {
         val params = BiliNovelRestore.ShuffleParams(
             fixedLength = 2,
