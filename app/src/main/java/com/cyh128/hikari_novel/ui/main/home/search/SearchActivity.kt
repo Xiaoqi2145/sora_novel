@@ -15,7 +15,6 @@ import com.cyh128.hikari_novel.data.model.SearchMode
 import com.cyh128.hikari_novel.data.model.SearchSource
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
 import com.cyh128.hikari_novel.databinding.ActivitySearchBinding
-import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
 import com.cyh128.hikari_novel.ui.detail.NovelInfoActivity
 import com.cyh128.hikari_novel.util.startActivity
 import com.cyh128.hikari_novel.ui.other.EmptyView
@@ -127,7 +126,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.confirm) { _, _ ->
                     val url = input.text?.toString()?.trim().orEmpty()
-                    if (!BiliNovelParser.supportsUrl(url)) {
+                    if (!viewModel.supportsImportedUrl(url)) {
                         Snackbar.make(
                             binding.root,
                             R.string.import_bilinovel_invalid,
@@ -135,17 +134,26 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                         ).show()
                         return@setPositiveButton
                     }
-                    val storageId = NovelSource.BILINOVEL.storageId(BiliNovelParser.novelId(url))
-                    startActivity<NovelInfoActivity> { putExtra("aid", storageId) }
+                    startActivity<NovelInfoActivity> {
+                        putExtra("aid", viewModel.importedStorageId(url))
+                    }
                 }
                 .show()
         }
 
         binding.cgASearchSource.setOnCheckedStateChangeListener { _, checkedIds ->
-            val isBili = checkedIds.contains(R.id.c_a_search_source_bili)
-            binding.cgASearchMode.isEnabled = !isBili
-            binding.cASearchByNovelTitle.isEnabled = !isBili
-            binding.cASearchByAuthor.isEnabled = !isBili
+            viewModel.searchSource =
+                if (checkedIds.contains(R.id.c_a_search_source_bili)) {
+                    SearchSource.BILINOVEL
+                } else {
+                    SearchSource.WENKU8
+                }
+            val capabilities = viewModel.capabilities()
+            binding.cgASearchMode.isEnabled = capabilities.searchAuthor
+            binding.cASearchByNovelTitle.isEnabled = capabilities.searchTitle
+            binding.cASearchByAuthor.isEnabled = capabilities.searchAuthor
+            if (!capabilities.searchTitle) binding.cASearchByNovelTitle.isChecked = false
+            if (!capabilities.searchAuthor) binding.cASearchByAuthor.isChecked = false
         }
     }
 

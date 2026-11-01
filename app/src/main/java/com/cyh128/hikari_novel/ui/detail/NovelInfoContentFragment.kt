@@ -15,7 +15,6 @@ import com.cyh128.hikari_novel.base.BaseFragment
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.ReadParcel
 import com.cyh128.hikari_novel.data.model.ReaderOrientation
-import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.databinding.FragmentNovelInfoContentBinding
 import com.cyh128.hikari_novel.ui.detail.comment.CommentActivity
 import com.cyh128.hikari_novel.ui.read.catalog.ReadChapterCatalogBottomSheet
@@ -63,16 +62,8 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 }
 
                 Event.InBookshelfEvent -> {
-                    if (viewModel.novelInfo?.source == NovelSource.BILINOVEL) {
-                        binding.bFNovelInfoContentBookshelf.visibility = View.GONE
-                        binding.bFNovelInfoContentVote.visibility = View.GONE
-                        binding.bFNovelInfoContentComment.visibility = View.GONE
-                    } else {
-                        binding.bFNovelInfoContentBookshelf.visibility = View.VISIBLE
-                        binding.bFNovelInfoContentVote.visibility = View.VISIBLE
-                        binding.bFNovelInfoContentComment.visibility = View.VISIBLE
-                        setRemoveNovelButton()
-                    }
+                    applySourceCapabilities()
+                    if (viewModel.supportsRemoteBookshelf()) setRemoveNovelButton()
                     binding.bFNovelInfoContentBookshelf.isEnabled = true
                 }
 
@@ -83,7 +74,10 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 }
 
                 Event.NotInBookshelfEvent -> {
-                    setAddNovelButton()
+                    applySourceCapabilities()
+                    if (viewModel.supportsRemoteBookshelf()) {
+                        setAddNovelButton()
+                    }
                     binding.bFNovelInfoContentBookshelf.isEnabled = true
                 }
 
@@ -113,6 +107,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
     }
 
     private fun initView() {
+        applySourceCapabilities()
         binding.apply {
             viewModel.novelInfo!!.also { nv ->
                 tvFNovelInfoContentTitle.text = nv.title
@@ -279,7 +274,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
 
     private fun initListener() {
         binding.bFNovelInfoContentComment.setOnClickListener {
-            if (viewModel.novelInfo?.source == NovelSource.WENKU8 &&
+            if (viewModel.supportsComments() &&
                 !(requireActivity() as? NovelInfoActivity)?.isLoggedIn().let { it == true }
             ) {
                 showLoginRequired()
@@ -305,7 +300,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 novel = viewModel.novel,
                 currentVolumePos = 0,
                 currentChapterPos = 0,
-                allowDownload = viewModel.novelInfo?.source != NovelSource.BILINOVEL,
+                allowDownload = viewModel.supportsChapterDownload(),
                 coverUrl = viewModel.novelInfo?.imgUrl
             ).apply {
                 onDownloadRequested = { refs ->
@@ -363,6 +358,15 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 putExtra("url", viewModel.novelInfo!!.imgUrl)
             }
         }
+    }
+
+    private fun applySourceCapabilities() {
+        binding.bFNovelInfoContentBookshelf.visibility =
+            if (viewModel.supportsRemoteBookshelf()) View.VISIBLE else View.GONE
+        binding.bFNovelInfoContentVote.visibility =
+            if (viewModel.supportsVote()) View.VISIBLE else View.GONE
+        binding.bFNovelInfoContentComment.visibility =
+            if (viewModel.supportsComments()) View.VISIBLE else View.GONE
     }
 
     private fun showLoginRequired() {

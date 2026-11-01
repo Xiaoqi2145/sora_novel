@@ -8,14 +8,15 @@ import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.InFiveSecondException
 import com.cyh128.hikari_novel.data.model.NetworkException
 import com.cyh128.hikari_novel.data.model.NovelCover
+import com.cyh128.hikari_novel.data.model.NovelSearchQuery
 import com.cyh128.hikari_novel.data.model.SearchMode
 import com.cyh128.hikari_novel.data.model.SearchSource
+import com.cyh128.hikari_novel.data.model.SearchField
 import com.cyh128.hikari_novel.data.repository.AppRepository
-import com.cyh128.hikari_novel.data.repository.BiliNovelRepository
 import com.cyh128.hikari_novel.data.repository.SearchHistoryRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
-import com.cyh128.hikari_novel.util.urlEncode
+import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +26,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val wenku8Repository: Wenku8Repository,
-    private val biliNovelRepository: BiliNovelRepository,
+    private val providers: NovelProviderRegistry,
     private val appRepository: AppRepository,
     private val searchHistoryRepository: SearchHistoryRepository
 ) : ViewModel() {
@@ -59,21 +60,16 @@ class SearchViewModel @Inject constructor(
                 currentIndex = 0
             }
             ++currentIndex
-            when (searchSource) {
-                SearchSource.WENKU8 -> when (searchMode) {
-                    SearchMode.TITLE -> wenku8Repository.searchNovelByTitle(
-                        keyword.urlEncode(),
-                        currentIndex
-                    )
-
-                    SearchMode.AUTHOR -> wenku8Repository.searchNovelByAuthor(
-                        keyword.urlEncode(),
-                        currentIndex
-                    )
-                }
-
-                SearchSource.BILINOVEL -> biliNovelRepository.searchNovel(keyword)
-            }.onSuccess { success ->
+            providers.get(searchSource.toNovelSource()).search(
+                NovelSearchQuery(
+                    keyword = keyword,
+                    field = when (searchMode) {
+                        SearchMode.TITLE -> SearchField.TITLE
+                        SearchMode.AUTHOR -> SearchField.AUTHOR
+                    },
+                    page = currentIndex
+                )
+            ).onSuccess { success ->
                 if (success.curPage.isEmpty()) {
                     if (isInit) _initialResult.postValue(SearchInitialResult.Empty)
                     sendEvent(Event.SearchResultEmptyEvent, "event_search_activity")
@@ -147,6 +143,16 @@ class SearchViewModel @Inject constructor(
 
     fun getWenku8Node() = wenku8Repository.getWenku8Node()
 
+    fun capabilities() = providers.get(searchSource.toNovelSource()).capabilities
+
+    fun supportsImportedUrl(url: String): Boolean =
+        com.cyh128.hikari_novel.data.source.remote.BiliNovelParser.supportsUrl(url)
+
+    fun importedStorageId(url: String): String =
+        com.cyh128.hikari_novel.data.model.NovelSource.BILINOVEL.storageId(
+            com.cyh128.hikari_novel.data.source.remote.BiliNovelParser.novelId(url)
+        )
+
     fun deleteAllSearchHistory() {
         viewModelScope.launch(Dispatchers.IO) {
             searchHistoryRepository.deleteAll()
@@ -155,4 +161,9 @@ class SearchViewModel @Inject constructor(
             sendEvent(Event.RefreshSearchHistoryEvent,"event_search_activity")
         }
     }
+}
+
+private fun SearchSource.toNovelSource() = when (this) {
+    SearchSource.WENKU8 -> com.cyh128.hikari_novel.data.model.NovelSource.WENKU8
+    SearchSource.BILINOVEL -> com.cyh128.hikari_novel.data.model.NovelSource.BILINOVEL
 }

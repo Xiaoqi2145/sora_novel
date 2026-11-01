@@ -10,7 +10,7 @@ import com.cyh128.hikari_novel.data.repository.reader.RoomChapterCache
 import com.cyh128.hikari_novel.data.repository.reader.RoomReaderProgressStore
 import com.cyh128.hikari_novel.data.repository.reader.ReaderProgressStore
 import com.cyh128.hikari_novel.data.repository.reader.ReaderRepositorySessionDataSource
-import com.cyh128.hikari_novel.data.repository.reader.Wenku8ChapterRemoteSource
+import com.cyh128.hikari_novel.data.repository.reader.ProviderChapterRemoteSource
 import com.cyh128.hikari_novel.reader.domain.ReaderSessionDataSource
 import dagger.Binds
 import dagger.Module
@@ -27,7 +27,7 @@ abstract class ReaderDataModule {
 
     @Binds
     @Singleton
-    abstract fun bindChapterRemoteSource(implementation: Wenku8ChapterRemoteSource): ChapterRemoteSource
+    abstract fun bindChapterRemoteSource(implementation: ProviderChapterRemoteSource): ChapterRemoteSource
 
     @Binds
     @Singleton

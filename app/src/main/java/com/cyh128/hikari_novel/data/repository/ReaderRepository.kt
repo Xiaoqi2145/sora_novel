@@ -16,12 +16,14 @@ import com.cyh128.hikari_novel.data.repository.reader.DefaultChapterPrefetcher
 import com.cyh128.hikari_novel.data.repository.reader.ReaderDaoProgressStore
 import com.cyh128.hikari_novel.data.repository.reader.RoomChapterCache
 import com.cyh128.hikari_novel.data.repository.reader.ReaderProgressStore
-import com.cyh128.hikari_novel.data.repository.reader.Wenku8ChapterRemoteSource
 import com.cyh128.hikari_novel.data.source.local.database.reader.BookmarkEntity
 import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadBookEntity
 import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadTaskEntity
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderDao
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderProgressEntity
+import com.cyh128.hikari_novel.data.source.BiliNovelProvider
+import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
+import com.cyh128.hikari_novel.data.source.Wenku8NovelProvider
 import com.cyh128.hikari_novel.data.source.remote.Network
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -53,8 +55,8 @@ class ReaderRepository @Inject constructor(
     private val progressStore: ReaderProgressStore,
     private val chapterPrefetcher: ChapterPrefetcher,
     private val dao: ReaderDao,
-    private val network: Network,
     private val chapterRemoteSource: ChapterRemoteSource,
+    private val providers: NovelProviderRegistry,
     @ApplicationContext private val context: Context
 ) {
     /**
@@ -69,23 +71,20 @@ class ReaderRepository @Inject constructor(
         context: Context
     ) : this(
         chapterLoader = DefaultChapterLoader(
-            Wenku8ChapterRemoteSource(wenku8Repository, BiliNovelRepository(network)),
+            legacyRemote(wenku8Repository, network),
             RoomChapterCache(dao)
         ),
         chapterCache = RoomChapterCache(dao),
         progressStore = ReaderDaoProgressStore(dao),
         chapterPrefetcher = DefaultChapterPrefetcher(
             DefaultChapterLoader(
-                Wenku8ChapterRemoteSource(wenku8Repository, BiliNovelRepository(network)),
+                legacyRemote(wenku8Repository, network),
                 RoomChapterCache(dao)
             )
         ),
         dao = dao,
-        network = network,
-        chapterRemoteSource = Wenku8ChapterRemoteSource(
-            wenku8Repository,
-            BiliNovelRepository(network)
-        ),
+        chapterRemoteSource = legacyRemote(wenku8Repository, network),
+        providers = legacyProviders(wenku8Repository, network),
         context = context
     )
 
@@ -359,15 +358,39 @@ class ReaderRepository @Inject constructor(
         }
 
     private suspend fun downloadImageBytes(url: String, aid: String): ByteArray =
-        if (NovelSource.fromStorageId(aid) == NovelSource.BILINOVEL) {
-            (chapterRemoteSource as? Wenku8ChapterRemoteSource)
-                ?.downloadBiliImage(url)
-                ?: network.downloadBytes(url)
-        } else {
-            network.downloadBytes(url)
-        }
+        providers.get(aid).downloadImage(url).getOrThrow()
 
     private companion object {
+        private fun legacyRemote(
+            wenku8Repository: Wenku8Repository,
+            network: Network
+        ): ChapterRemoteSource {
+            val bili = BiliNovelRepository(network)
+            return ChapterRemoteSource { ref ->
+                when (NovelSource.fromStorageId(ref.aid)) {
+                    NovelSource.WENKU8 -> wenku8Repository.getNovelContent(ref.aid, ref.cid)
+                    NovelSource.BILINOVEL ->
+                        bili.getChapter(bili.chapterUrl(ref.aid, ref.cid))
+                }
+            }
+        }
+
+        private fun legacyProviders(
+            wenku8Repository: Wenku8Repository,
+            network: Network
+        ): NovelProviderRegistry {
+            val wenku8 = Wenku8NovelProvider(wenku8Repository, network)
+            val bili = BiliNovelProvider(BiliNovelRepository(network))
+            return object : NovelProviderRegistry {
+                override fun get(source: NovelSource) = when (source) {
+                    NovelSource.WENKU8 -> wenku8
+                    NovelSource.BILINOVEL -> bili
+                }
+
+                override fun all() = listOf(wenku8, bili)
+            }
+        }
+
         /**
          * Cap concurrent image downloads. High enough to hide per-URL latency,
          * low enough to stay within the shared OkHttp pool's default limit.

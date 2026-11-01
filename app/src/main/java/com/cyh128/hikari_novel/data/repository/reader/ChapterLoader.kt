@@ -4,9 +4,7 @@ import com.cyh128.hikari_novel.data.model.CachedChapter
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
 import com.cyh128.hikari_novel.data.model.ChapterRef
 import com.cyh128.hikari_novel.data.model.ContentSource
-import com.cyh128.hikari_novel.data.model.NovelSource
-import com.cyh128.hikari_novel.data.repository.BiliNovelRepository
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,23 +14,16 @@ fun interface ChapterRemoteSource {
     suspend fun load(ref: ChapterRef): Result<ChapterContentResponse>
 }
 
-/** Adapter from the existing Wenku8 repository to the reader data pipeline. */
+/** Routes chapter and asset requests through the source registry. */
 @Singleton
-class Wenku8ChapterRemoteSource @Inject constructor(
-    private val repository: Wenku8Repository,
-    private val biliRepository: BiliNovelRepository
+class ProviderChapterRemoteSource @Inject constructor(
+    private val providers: NovelProviderRegistry
 ) : ChapterRemoteSource {
-    override suspend fun load(ref: ChapterRef): Result<ChapterContentResponse> {
-        if (NovelSource.fromStorageId(ref.aid) != NovelSource.BILINOVEL) {
-            return repository.getNovelContent(ref.aid, ref.cid)
-        }
-        return loadBiliChapter(ref)
-    }
+    override suspend fun load(ref: ChapterRef): Result<ChapterContentResponse> =
+        providers.get(ref.aid).getChapter(ref)
 
-    suspend fun downloadBiliImage(url: String): ByteArray = biliRepository.downloadImage(url)
-
-    suspend fun loadBiliChapter(ref: ChapterRef): Result<ChapterContentResponse> =
-        biliRepository.getChapter(biliRepository.chapterUrl(ref.aid, ref.cid))
+    suspend fun downloadImage(storageId: String, url: String): Result<ByteArray> =
+        providers.get(storageId).downloadImage(url)
 }
 
 /** Chapter loading abstraction kept independent from Android UI. */

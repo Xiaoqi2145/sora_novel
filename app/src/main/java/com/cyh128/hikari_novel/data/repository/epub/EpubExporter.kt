@@ -5,11 +5,9 @@ import com.cyh128.hikari_novel.data.model.ChapterRef
 import com.cyh128.hikari_novel.data.model.Novel
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSource
-import com.cyh128.hikari_novel.data.repository.BiliNovelRepository
 import com.cyh128.hikari_novel.data.repository.ReaderRepository
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
-import com.cyh128.hikari_novel.data.source.remote.Network
+import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -43,9 +41,7 @@ import javax.inject.Singleton
 class EpubExporter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val readerRepository: ReaderRepository,
-    private val biliNovelRepository: BiliNovelRepository,
-    private val network: Network,
-    private val wenku8Repository: Wenku8Repository
+    private val providers: NovelProviderRegistry
 ) {
     suspend fun export(
         novel: Novel,
@@ -239,11 +235,7 @@ class EpubExporter @Inject constructor(
         if (url.startsWith("data:image")) {
             return java.util.Base64.getDecoder().decode(url.substringAfter(',', ""))
         }
-        return if (source == NovelSource.BILINOVEL) {
-            biliNovelRepository.downloadImage(url)
-        } else {
-            network.downloadBytes(url, "https://${wenku8Repository.getWenku8Node()}/")
-        }
+        return providers.get(source).downloadImage(url).getOrThrow()
     }
 
     private suspend fun replaceImages(
