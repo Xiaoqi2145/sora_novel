@@ -29,6 +29,11 @@ class BookshelfContentFragment : BaseFragment<FragmentBookshelfContentBinding>()
 
         currentBookshelfId = requireArguments().getInt("classId")
 
+        if (currentBookshelfId == LOCAL_LIBRARY_TAB) {
+            bindLocalLibrary()
+            return
+        }
+
         //此处必须使用<Flow>.onEach{}.launchIn()方法，不要使用<Flow>.collect{}方法
         //否则当别的逻辑访问room数据库时，会误触发此处的collect()方法
         viewModel.getByClassIdFlow(currentBookshelfId).onEach { bookshelfEntityList ->
@@ -57,6 +62,34 @@ class BookshelfContentFragment : BaseFragment<FragmentBookshelfContentBinding>()
         }.launchIn(lifecycleScope)
     }
 
+    private fun bindLocalLibrary() {
+        viewModel.getLocalLibraryFlow().onEach { entries ->
+            lifecycle.withStarted {
+                if (entries.isEmpty()) {
+                    showEmptyScreen()
+                } else {
+                    displayList.clear()
+                    displayList.addAll(
+                        entries.map {
+                            BookshelfNovelInfo(
+                                aid = it.bookStorageId,
+                                bid = "",
+                                img = it.coverUrl,
+                                detailUrl = it.detailUrl,
+                                title = it.title
+                            )
+                        }
+                    )
+                    showContentScreen()
+                }
+                binding.tvFBookshelfContent.text = getString(
+                    R.string.local_library_show,
+                    entries.size
+                )
+            }
+        }.launchIn(lifecycleScope)
+    }
+
     private fun showContentScreen() {
         childFragmentManager.beginTransaction().replace(
             R.id.fcv_f_bookshelf_content,
@@ -71,5 +104,9 @@ class BookshelfContentFragment : BaseFragment<FragmentBookshelfContentBinding>()
             R.id.fcv_f_bookshelf_content,
             EmptyView()
         ).commit()
+    }
+
+    companion object {
+        const val LOCAL_LIBRARY_TAB = -1
     }
 }

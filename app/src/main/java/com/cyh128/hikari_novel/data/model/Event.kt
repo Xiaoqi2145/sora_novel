@@ -26,6 +26,7 @@ sealed class Event {
     data class VoteSuccessEvent(val msg: String?): Event() //投票成功
     data object InBookshelfEvent: Event() //此书在书架中
     data object NotInBookshelfEvent: Event() //此书不在书架中
+    data object LocalFavoriteChangedEvent: Event() //本地收藏状态已变化
     data object AddToBookshelfFailure: Event() //添加书架失败
     data object SearchInitSuccessEvent: Event() //初始化内容页面成功
     data object LoginRequiredEvent: Event() //操作需要登录

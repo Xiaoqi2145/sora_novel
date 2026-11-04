@@ -1,6 +1,11 @@
 package com.cyh128.hikari_novel.data.repository
 
 import com.cyh128.hikari_novel.data.model.Bookshelf
+import com.cyh128.hikari_novel.data.model.BookKey
+import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.source.AccountContext
+import com.cyh128.hikari_novel.data.source.AccountContextStore
+import com.cyh128.hikari_novel.data.source.RemoteBookshelfEntry
 import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfEntity
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,11 +22,21 @@ private const val LAST_CLASS_ID = 5
 /** The Wenku8 shelf operations needed by the complete-snapshot sync. */
 interface BookshelfRemote {
     suspend fun getBookshelf(classId: Int): Result<Bookshelf>
+    fun currentAccountId(): String?
 }
 
 interface BookshelfSnapshotStore {
     suspend fun replaceAll(list: List<BookshelfEntity>)
     fun setMaxCollection(value: Int)
+}
+
+interface RemoteBookshelfSnapshotStore {
+    suspend fun replace(
+        source: NovelSource,
+        accountId: String,
+        entries: List<RemoteBookshelfEntry>,
+        expectedContext: AccountContext? = null
+    )
 }
 
 class BookshelfSyncException(
@@ -51,7 +66,9 @@ class BookshelfSyncException(
 @Singleton
 class BookshelfSyncer @Inject constructor(
     private val remote: BookshelfRemote,
-    private val snapshotStore: BookshelfSnapshotStore
+    private val snapshotStore: BookshelfSnapshotStore,
+    private val remoteBookshelfStore: RemoteBookshelfSnapshotStore,
+    private val accountContexts: AccountContextStore
 ) {
     private val syncMutex = Mutex()
 
@@ -86,6 +103,27 @@ class BookshelfSyncer @Inject constructor(
                         classId = classId
                     )
                 }
+            }
+            val accountId = remote.currentAccountId()
+            val context = accountContexts.capture(NovelSource.WENKU8, accountId)
+            if (context != null && accountId != null) {
+                remoteBookshelfStore.replace(
+                    source = NovelSource.WENKU8,
+                    accountId = accountId,
+                    expectedContext = context,
+                    entries = loaded.flatMap { (classId, shelf) ->
+                        shelf.list.map { info ->
+                            RemoteBookshelfEntry(
+                                book = BookKey(NovelSource.WENKU8, info.aid),
+                                sourceEntryId = info.bid,
+                                detailUrl = info.detailUrl,
+                                title = info.title,
+                                coverUrl = info.img,
+                                groupId = classId
+                            )
+                        }
+                    }
+                )
             }
             snapshotStore.replaceAll(rows)
             snapshotStore.setMaxCollection(

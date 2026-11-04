@@ -5,6 +5,8 @@
     <string name="completion">完結</string>
     <string name="all_novel">全部小說</string>
     <string name="bookshelf">書架</string>
+    <string name="local_library">本地收藏</string>
+    <string name="local_library_show">本地收藏共 %1$d 本書</string>
     <string name="more">更多</string>
     <string name="login">登入</string>
     <string name="login_required">需要登入</string>
@@ -36,6 +38,8 @@
     <string name="continue_from_history">繼續閱讀</string>
     <string name="add_to_bookshelf">添加至書架</string>
     <string name="added_in_bookshelf">已在書架中</string>
+    <string name="add_to_local_library">收藏</string>
+    <string name="added_in_local_library">已收藏</string>
     <string name="comment_area">評論區</string>
     <string name="open_in_browser">在瀏覽器中打開</string>
     <string name="recommend_this_novel">推薦本書</string>

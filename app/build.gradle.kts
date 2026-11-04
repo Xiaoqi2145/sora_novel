@@ -83,6 +83,10 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
     }
+
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
 }
 
 dependencies {

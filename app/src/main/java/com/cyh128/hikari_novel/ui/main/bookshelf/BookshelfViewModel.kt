@@ -10,6 +10,7 @@ import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfSyncException
 import com.cyh128.hikari_novel.data.repository.BookshelfSyncer
+import com.cyh128.hikari_novel.data.repository.LocalLibraryRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
 import com.cyh128.hikari_novel.util.ResourceUtil
@@ -25,11 +26,14 @@ class BookshelfViewModel @Inject constructor(
     private val appRepository: AppRepository,
     private val bookshelfRepository: BookshelfRepository,
     private val bookshelfSyncer: BookshelfSyncer,
+    private val localLibraryRepository: LocalLibraryRepository,
     private val features: ProviderFeatureRegistry
 ) : ViewModel() {
     var getAllFlow = bookshelfRepository.getAll()
 
     fun getByClassIdFlow(classId: Int) = bookshelfRepository.getByClassId(classId)
+
+    fun getLocalLibraryFlow() = localLibraryRepository.observeAll()
 
     val maxCollection get() = bookshelfRepository.getMaxCollection()
 

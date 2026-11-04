@@ -2,7 +2,11 @@ package com.cyh128.hikari_novel.data.repository
 
 import com.cyh128.hikari_novel.data.model.Bookshelf
 import com.cyh128.hikari_novel.data.model.BookshelfNovelInfo
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfEntity
+import com.cyh128.hikari_novel.data.source.AccountContextStore
+import com.cyh128.hikari_novel.data.source.AccountContext
+import com.cyh128.hikari_novel.data.source.RemoteBookshelfEntry
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -22,7 +26,7 @@ class BookshelfSyncerTest {
             }
         )
 
-        val result = BookshelfSyncer(remote, store).sync()
+        val result = syncer(remote, store).sync()
 
         assertTrue(result.isFailure)
         assertEquals(listOf(3), (result.exceptionOrNull() as BookshelfSyncException).failedClassIds)
@@ -39,7 +43,7 @@ class BookshelfSyncerTest {
             }
         )
 
-        val result = BookshelfSyncer(remote, store).sync()
+        val result = syncer(remote, store).sync()
 
         assertTrue(result.isFailure)
         assertEquals(
@@ -59,7 +63,7 @@ class BookshelfSyncerTest {
             }
         )
 
-        val result = BookshelfSyncer(remote, store).sync()
+        val result = syncer(remote, store).sync()
 
         assertTrue(result.isSuccess)
         assertEquals(emptyList<BookshelfEntity>(), store.rows)
@@ -76,7 +80,7 @@ class BookshelfSyncerTest {
             }
         )
 
-        val result = BookshelfSyncer(remote, store).sync()
+        val result = syncer(remote, store).sync()
 
         assertTrue(result.isFailure)
         assertEquals(listOf(0), (result.exceptionOrNull() as BookshelfSyncException).failedClassIds)
@@ -94,9 +98,11 @@ class BookshelfSyncerTest {
                 gate.await()
                 return Result.success(Bookshelf(emptyList(), maxNum = classId))
             }
+
+            override fun currentAccountId() = "test-account"
         }
         val store = FakeSnapshotStore()
-        val syncer = BookshelfSyncer(remote, store)
+        val syncer = syncer(remote, store)
 
         val older = launch { syncer.sync() }
         while (started.get() < 6) delay(1)
@@ -146,6 +152,8 @@ class BookshelfSyncerTest {
     ) : BookshelfRemote {
         override suspend fun getBookshelf(classId: Int): Result<Bookshelf> =
             outcomes.getValue(classId)
+
+        override fun currentAccountId() = "test-account"
     }
 
     private class FakeSnapshotStore(
@@ -162,5 +170,25 @@ class BookshelfSyncerTest {
         override fun setMaxCollection(value: Int) {
             storedMaxCollection = value
         }
+    }
+
+    private fun syncer(remote: BookshelfRemote, store: BookshelfSnapshotStore): BookshelfSyncer {
+        val contexts = AccountContextStore()
+        contexts.setAccount(NovelSource.WENKU8, "test-account")
+        return BookshelfSyncer(
+            remote = remote,
+            snapshotStore = store,
+            remoteBookshelfStore = object : RemoteBookshelfSnapshotStore {
+                override suspend fun replace(
+                    source: NovelSource,
+                    accountId: String,
+                    entries: List<RemoteBookshelfEntry>,
+                    expectedContext: AccountContext?
+                ) {
+                    contexts.requireCurrent(requireNotNull(expectedContext))
+                }
+            },
+            accountContexts = contexts
+        )
     }
 }

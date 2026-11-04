@@ -11,6 +11,7 @@ import com.cyh128.hikari_novel.data.model.ReaderOrientation
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfRepository
 import com.cyh128.hikari_novel.data.repository.HorizontalReadRepository
+import com.cyh128.hikari_novel.data.repository.LocalLibraryRepository
 import com.cyh128.hikari_novel.data.repository.VerticalReadRepository
 import com.cyh128.hikari_novel.data.repository.VisitHistoryRepository
 import com.cyh128.hikari_novel.data.repository.ReaderRepository
@@ -19,11 +20,9 @@ import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.repository.epub.EpubExporter
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
 import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
-import com.cyh128.hikari_novel.data.source.RemoteBookshelfProvider
 import com.cyh128.hikari_novel.data.source.SourceErrorKind
 import com.cyh128.hikari_novel.data.source.SourceException
 import com.cyh128.hikari_novel.data.source.toUserMessage
-import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfEntity
 import com.cyh128.hikari_novel.data.source.local.database.visit_history.VisitHistoryEntity
 import com.cyh128.hikari_novel.util.TimeUtil
 import com.drake.channel.sendEvent
@@ -31,6 +30,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import java.io.File
 
@@ -41,6 +42,7 @@ class NovelInfoViewModel @Inject constructor(
     private val verticalReadRepository: VerticalReadRepository,
     private val horizontalReadRepository: HorizontalReadRepository,
     private val bookshelfRepository: BookshelfRepository,
+    private val localLibraryRepository: LocalLibraryRepository,
     private val readerRepository: ReaderRepository,
     private val providers: NovelProviderRegistry,
     private val features: ProviderFeatureRegistry,
@@ -56,6 +58,8 @@ class NovelInfoViewModel @Inject constructor(
     private var catalogRequestStarted = false
 
     private var isInBookshelf: Boolean = false
+    private var latestInfo: NovelInfo? = null
+    private var isLocalFavorite = false
 
     val readOrientation = appRepository.getReaderOrientation()
 
@@ -97,6 +101,12 @@ class NovelInfoViewModel @Inject constructor(
     fun supportsRemoteBookshelf() = capabilities().remoteBookshelf
     fun supportsVote() = capabilities().vote
     fun supportsChapterDownload() = capabilities().chapterDownload
+
+    fun observeLocalFavorite(): Flow<Boolean> =
+        localLibraryRepository.observe(book).map { entry ->
+            isLocalFavorite = entry != null
+            isLocalFavorite
+        }
 
     fun configureSource(storageId: String) {
         if (aid == storageId && novelInfo != null) return
@@ -144,6 +154,7 @@ class NovelInfoViewModel @Inject constructor(
             infoRequest.await()
                 .onSuccess { success ->
                     novelInfo = success
+                    latestInfo = success
                     sourceUrl = success.sourceUrl
                     sendEvent(
                         Event.NovelInfoLoadedEvent(success),
@@ -277,70 +288,18 @@ class NovelInfoViewModel @Inject constructor(
 
     fun addOrRemoveBook() {
         viewModelScope.launch(Dispatchers.IO) {
-            if (!supportsRemoteBookshelf()) return@launch
-            if (!isLoggedIn()) {
-                sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
-                return@launch
-            }
-            val remoteBookshelf = features.features(book).remoteBookshelf ?: return@launch
-            if (isInBookshelf) { //在书架中时
-                remoteBookshelf.remove(book)
-                    .onSuccess {
-                        bookshelfRepository.delete(aid)
-                        isInBookshelf = false
-                        bid = null
-                    }
-                    .onFailure {
-                        if ((it as? SourceException)?.kind == SourceErrorKind.LOGIN_REQUIRED) {
-                            sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
-                        } else {
-                            sendEvent(
-                                Event.NetworkErrorEvent(it.toUserMessage()),
-                                "event_novel_info_activity"
-                            )
-                        }
-                    }
+            val info = latestInfo
+            if (info == null) return@launch
+            if (isLocalFavorite) {
+                localLibraryRepository.remove(book)
             } else {
-                remoteBookshelf.add(book)
-                    .onSuccess {
-                        refreshLocalBookshelfEntry(remoteBookshelf)
-                    }
-                    .onFailure {
-                        if ((it as? SourceException)?.kind == SourceErrorKind.LOGIN_REQUIRED) {
-                            sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
-                        } else {
-                            sendEvent(
-                                Event.NetworkErrorEvent(it.toUserMessage()),
-                                "event_novel_info_activity"
-                            )
-                        }
-                    }
-            }
-            isInBookshelf() //重新获取bid
-        }
-    }
-
-    private suspend fun refreshLocalBookshelfEntry(
-        remoteBookshelf: RemoteBookshelfProvider
-    ) {
-        remoteBookshelf.entries().onSuccess { entries ->
-            entries.firstOrNull { it.book == book }?.let { entry ->
-                bookshelfRepository.upsert(
-                    BookshelfEntity(
-                        aid = entry.book.storageId,
-                        bid = entry.sourceEntryId,
-                        detailUrl = entry.detailUrl,
-                        title = entry.title,
-                        img = entry.coverUrl,
-                        classId = entry.groupId ?: 0
-                    )
+                localLibraryRepository.add(
+                    book = book,
+                    info = info,
+                    detailUrl = novelUrl
                 )
             }
-        }.onFailure {
-            sendEvent(
-                Event.NetworkErrorEvent(it.toUserMessage()),
-                "event_novel_info_activity"
-            )
+            sendEvent(Event.LocalFavoriteChangedEvent, "event_novel_info_content_fragment")
         }
     }
 }

@@ -351,6 +351,8 @@ class Wenku8Repository @Inject constructor(
         throw RuntimeException()
     }
 
+    override fun currentAccountId(): String? = username
+
     suspend fun getBookshelfFromUser(uid: String): Result<List<SimpleNovelCover>> {
         val requestUrl: String?
         val charset: String?

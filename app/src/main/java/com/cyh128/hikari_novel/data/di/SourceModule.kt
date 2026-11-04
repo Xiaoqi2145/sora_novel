@@ -4,6 +4,8 @@ import com.cyh128.hikari_novel.data.source.BiliNovelProvider
 import com.cyh128.hikari_novel.data.repository.BookshelfRemote
 import com.cyh128.hikari_novel.data.repository.BookshelfRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfSnapshotStore
+import com.cyh128.hikari_novel.data.repository.RemoteBookshelfRepository
+import com.cyh128.hikari_novel.data.repository.RemoteBookshelfSnapshotStore
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.source.NovelProvider
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
@@ -26,6 +28,11 @@ abstract class SourceModule {
 
     @Binds
     abstract fun bindBookshelfSnapshotStore(repository: BookshelfRepository): BookshelfSnapshotStore
+
+    @Binds
+    abstract fun bindRemoteBookshelfSnapshotStore(
+        repository: RemoteBookshelfRepository
+    ): RemoteBookshelfSnapshotStore
 
     @Binds
     @IntoSet

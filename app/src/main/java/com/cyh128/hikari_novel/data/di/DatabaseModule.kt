@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.cyh128.hikari_novel.data.source.local.database.ReaderDatabaseMigrations
 import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfDatabase
+import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfDatabaseMigrations
 import com.cyh128.hikari_novel.data.source.local.database.read_history.horizontal_read_history.HorizontalReadHistoryDatabase
 import com.cyh128.hikari_novel.data.source.local.database.read_history.vertical_read_history.VerticalReadHistoryDatabase
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryDatabase
@@ -56,7 +57,7 @@ object DatabaseModule {
             context,
             SearchHistoryDatabase::class.java,
             "search_history" //名称不要修改，否则数据会丢失
-        ).build()
+        ).addMigrations(BookshelfDatabaseMigrations.BOOKSHELF_1_2).build()
     }
 
     @Provides
@@ -101,4 +102,10 @@ object DatabaseModule {
 
     @Provides
     fun bookshelfDao(database: BookshelfDatabase) = database.bookshelfDao()
+
+    @Provides
+    fun localLibraryDao(database: BookshelfDatabase) = database.localLibraryDao()
+
+    @Provides
+    fun remoteBookshelfDao(database: BookshelfDatabase) = database.remoteBookshelfDao()
 }

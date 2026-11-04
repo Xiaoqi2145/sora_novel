@@ -46,13 +46,21 @@ provider 边界把失败归一化为 `SourceException`，区分不支持、未�
 失败都会保留旧表并返回失败分组。同一同步器的重叠请求串行执行，避免旧结果
 覆盖新结果。
 
+书架数据库升级到 v2。`local_library` 按 `bookStorageId` 保存来源无关收藏；
+`remote_bookshelf_entries` 按 `(source, accountId, remoteEntryId)` 保存已确认账号
+的远程快照。旧 `bookshelf` 表保留为兼容和待确认快照，v1→v2 会把旧书复制到
+本地收藏并标记 `legacyRemoteSnapshot`。
+
+详情页主按钮只操作本地收藏，不要求登录；远程收藏、退出登录和远程同步都不
+删除本地收藏。远程快照事务按账号范围替换，账号代次变化后旧响应不能提交。
+
 ## 未完成
 
-- 本地书架与文库8远程书架尚未拆成两个独立组件。
 - 搜索 ViewModel 仍直接解析 Bili URL。
 - `NovelInfo` 已要求显式来源，但其站点专属字段仍需在后续批次收敛为公共详情模型。
 - 首页发现与搜索来源 UI 仍未完全由注册表驱动，URL 导入也尚未迁移到
   `SourceUrlResolver`。
+- 书架 v1→v2 迁移已有模拟器测试；真实站点账号切换和跨设备同步仍需人工冒烟。
 
 2026-11-04 核对后的实施顺序、迁移规则和验收标准见
 [多源架构后续重构方案](./plan/source-parity-refactor-plan.md)。

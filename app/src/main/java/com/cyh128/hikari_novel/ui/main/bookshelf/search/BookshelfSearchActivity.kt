@@ -50,10 +50,10 @@ class BookshelfSearchActivity: BaseActivity<ActivityBookshelfSearchBinding>() {
                 viewModel.getAllFlow.take(1).first()?.mapNotNull {
                     if (it.title.contains(keyword)) {
                         NovelCover(
-                            img = it.img,
+                            img = it.coverUrl,
                             detailUrl = it.detailUrl,
                             title = it.title,
-                            book = BookKey.fromStorageId(it.aid)
+                            book = BookKey.fromStorageId(it.bookStorageId)
                         )
                     } else null
                 } ?: emptyList()

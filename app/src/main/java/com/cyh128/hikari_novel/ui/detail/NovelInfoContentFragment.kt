@@ -85,6 +85,10 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                     binding.bFNovelInfoContentBookshelf.isEnabled = true
                 }
 
+                Event.LocalFavoriteChangedEvent -> {
+                    binding.bFNovelInfoContentBookshelf.isEnabled = true
+                }
+
                 is Event.VoteSuccessEvent -> {
                     MaterialAlertDialogBuilder(requireActivity())
                         .setIcon(R.drawable.ic_recommend)
@@ -109,6 +113,10 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
             initListener()
             viewModel.loadCatalogIfNeeded()
         }
+        viewModel.observeLocalFavorite().onEach { isFavorite ->
+            setLocalFavoriteButton(isFavorite)
+            binding.bFNovelInfoContentBookshelf.isEnabled = true
+        }.launchIn(lifecycleScope)
     }
 
     private fun initView() {
@@ -366,8 +374,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
     }
 
     private fun applySourceCapabilities() {
-        binding.bFNovelInfoContentBookshelf.visibility =
-            if (viewModel.supportsRemoteBookshelf()) View.VISIBLE else View.GONE
+        binding.bFNovelInfoContentBookshelf.visibility = View.VISIBLE
         binding.bFNovelInfoContentVote.visibility =
             if (viewModel.supportsVote()) View.VISIBLE else View.GONE
         binding.bFNovelInfoContentComment.visibility =
@@ -388,6 +395,16 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
     private fun setRemoveNovelButton() {
         binding.bFNovelInfoContentBookshelf.setIconResource(R.drawable.ic_baseline_favorite)
         binding.bFNovelInfoContentBookshelf.text = getString(R.string.added_in_bookshelf)
+    }
+
+    private fun setLocalFavoriteButton(isFavorite: Boolean) {
+        if (isFavorite) {
+            binding.bFNovelInfoContentBookshelf.setIconResource(R.drawable.ic_baseline_favorite)
+            binding.bFNovelInfoContentBookshelf.text = getString(R.string.added_in_local_library)
+        } else {
+            binding.bFNovelInfoContentBookshelf.setIconResource(R.drawable.ic_outline_favorite)
+            binding.bFNovelInfoContentBookshelf.text = getString(R.string.add_to_local_library)
+        }
     }
 
     private fun setAddNovelButton() {

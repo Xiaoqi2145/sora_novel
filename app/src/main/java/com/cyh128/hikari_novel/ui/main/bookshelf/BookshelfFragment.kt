@@ -36,6 +36,7 @@ class BookshelfFragment : BaseFragment<FragmentBookshelfBinding>() {
     private var syncingDialog: AlertDialog? = null
 
     private val tabTexts = listOf(
+        R.string.local_library,
         R.string.default_bookshelf,
         R.string.first_bookshelf,
         R.string.second_bookshelf,
@@ -85,7 +86,14 @@ class BookshelfFragment : BaseFragment<FragmentBookshelfBinding>() {
             override fun getItemCount(): Int = tabTexts.size
             override fun createFragment(position: Int): Fragment = BookshelfContentFragment().apply {
                 arguments = Bundle().apply {
-                    putInt("classId", position)
+                    putInt(
+                        "classId",
+                        if (position == 0) {
+                            BookshelfContentFragment.LOCAL_LIBRARY_TAB
+                        } else {
+                            position - 1
+                        }
+                    )
                 }
             }
         }

@@ -57,6 +57,7 @@ class BookshelfListFragment : BaseFragment<FragmentBookshelfListBinding>() {
 
         receiveEvent<Event>("event_bookshelf_list_fragment") { event ->
             if (!isVisible) return@receiveEvent //防止与其它在栈内的fragment互相冲突
+            if (currentBookshelfId == BookshelfContentFragment.LOCAL_LIBRARY_TAB) return@receiveEvent
 
             when(event) {
                 Event.EditBookshelfEvent -> {
