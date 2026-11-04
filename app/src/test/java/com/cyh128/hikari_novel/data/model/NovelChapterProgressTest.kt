@@ -15,7 +15,7 @@ class NovelChapterProgressTest {
     private fun chapter(cid: String) = Chapter("第${cid}章", "url/$cid", cid)
 
     private val novel = Novel(
-        aid = "book",
+        book = BookKey(NovelSource.WENKU8, "1"),
         volume = listOf(
             Volume("v1", listOf(chapter("a"), chapter("b"))),
             Volume("v2", listOf(chapter("c")))
@@ -37,6 +37,9 @@ class NovelChapterProgressTest {
     @Test
     fun fallsBackWhenThePositionIsOutOfRange() {
         assertEquals("0/0", novel.chapterProgressLabel(9, 9))
-        assertEquals("0/0", Novel("empty", emptyList()).chapterProgressLabel(0, 0))
+        assertEquals(
+            "0/0",
+            Novel(BookKey(NovelSource.WENKU8, "0"), emptyList()).chapterProgressLabel(0, 0)
+        )
     }
 }

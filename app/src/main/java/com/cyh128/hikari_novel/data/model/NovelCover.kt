@@ -4,9 +4,18 @@ data class NovelCover(
     val title: String,
     val img: String,
     val detailUrl: String,
-    val aid: String,
-    val source: NovelSource = NovelSource.WENKU8
-)
+    val book: BookKey
+) {
+    constructor(
+        title: String,
+        img: String,
+        detailUrl: String,
+        aid: String
+    ) : this(title, img, detailUrl, BookKey.fromStorageId(aid))
+
+    val aid: String get() = book.storageId
+    val source: NovelSource get() = book.source
+}
 
 data class SimpleNovelCover(
     val title: String,
@@ -22,15 +31,44 @@ enum class NovelSource(val storagePrefix: String?) {
     WENKU8(null),
     BILINOVEL("bili:");
 
-    fun storageId(remoteId: String): String =
-        storagePrefix?.plus(remoteId) ?: remoteId
+    fun storageId(remoteId: String): String {
+        require(remoteId.isNotBlank()) { "Remote book id cannot be blank" }
+        storagePrefix?.let { prefix ->
+            require(!remoteId.startsWith(prefix)) {
+                "Remote book id for $this must not include its storage prefix"
+            }
+        }
+        require(remoteId.none(Char::isWhitespace)) {
+            "Remote book id cannot contain whitespace"
+        }
+        if (this == WENKU8) {
+            require(remoteId.all(Char::isDigit)) { "Wenku8 book id must be numeric" }
+        } else {
+            require(remoteId.toIntOrNull() != null) { "Bili novel id must be numeric" }
+        }
+        return storagePrefix?.plus(remoteId) ?: remoteId
+    }
 
     companion object {
-        fun fromStorageId(id: String): NovelSource =
-            if (id.startsWith(BILINOVEL.storagePrefix!!)) BILINOVEL else WENKU8
+        fun fromStorageId(id: String): NovelSource {
+            require(id.isNotBlank()) { "Book storage id cannot be blank" }
+            return when {
+                id.startsWith(BILINOVEL.storagePrefix!!) -> BILINOVEL
+                id.contains(':') -> throw IllegalArgumentException(
+                    "Unknown book source prefix in '$id'"
+                )
+                else -> WENKU8
+            }
+        }
 
-        fun remoteId(storageId: String): String =
-            fromStorageId(storageId).storagePrefix?.let(storageId::removePrefix)
-                ?: storageId
+        fun remoteId(storageId: String): String {
+            val source = fromStorageId(storageId)
+            return source.storagePrefix?.let { prefix ->
+                storageId.removePrefix(prefix).also {
+                    require(it.isNotBlank()) { "Book remote id cannot be blank" }
+                    require(!it.contains(':')) { "Nested book source prefix in '$storageId'" }
+                }
+            } ?: storageId
+        }
     }
 }

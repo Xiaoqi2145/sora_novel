@@ -8,6 +8,7 @@ import androidx.viewbinding.ViewBinding
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.cyh128.hikari_novel.data.model.BookshelfNovelInfo
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.HomeBlock
 import com.cyh128.hikari_novel.data.model.ListViewType
 import com.cyh128.hikari_novel.data.model.NovelCover
@@ -17,7 +18,7 @@ import com.cyh128.hikari_novel.databinding.ItemNovelCoverLinerBinding
 class NovelCoverListAdapter(
     private val list: List<NovelCover>,
     private val listViewType: ListViewType,
-    private val onItemClick: (aid: String) -> Unit
+    private val onItemClick: (BookKey) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     inner class ItemNovelCoverLinerViewHolder(val binding: ItemNovelCoverLinerBinding) : RecyclerView.ViewHolder(binding.root)
@@ -49,7 +50,7 @@ class NovelCoverListAdapter(
 
                 tvINovelCoverLiner.text = item.title
                 root.setOnClickListener {
-                    onItemClick(item.aid)
+                    onItemClick(item.book)
                 }
             }
         } else if (holder is ItemNovelCoverGridViewHolder) {
@@ -61,7 +62,7 @@ class NovelCoverListAdapter(
 
                 tvINovelCoverGrid.text = item.title
                 root.setOnClickListener {
-                    onItemClick(item.aid)
+                    onItemClick(item.book)
                 }
             }
         }
@@ -225,7 +226,7 @@ class BookshelfListAdapter(
 class HomeBlockAdapter(
     private val data: HomeBlock,
     private val listViewType: ListViewType,
-    private val onItemClick: (aid: String) -> Unit
+    private val onItemClick: (BookKey) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     inner class ItemNovelCoverLinerViewHolder(val binding: ItemNovelCoverLinerBinding) : RecyclerView.ViewHolder(binding.root)
     inner class ItemNovelCoverGridViewHolder(val binding: ItemNovelCoverGridBinding) : RecyclerView.ViewHolder(binding.root)
@@ -258,7 +259,7 @@ class HomeBlockAdapter(
 
                 tvINovelCoverLiner.text = item.title
                 root.setOnClickListener {
-                    onItemClick(item.aid)
+                    onItemClick(item.book)
                 }
             }
         } else if (holder is ItemNovelCoverGridViewHolder) {
@@ -270,7 +271,7 @@ class HomeBlockAdapter(
 
                 tvINovelCoverGrid.text = item.title
                 root.setOnClickListener {
-                    onItemClick(item.aid)
+                    onItemClick(item.book)
                 }
             }
         }

@@ -25,11 +25,18 @@ data class Volume(
 
 @Parcelize
 data class Novel(
-    val aid: String,
+    val book: BookKey,
     val volume: List<Volume>,
     val title: String = "",
-    val source: NovelSource = NovelSource.WENKU8
-): Parcelable
+): Parcelable {
+    constructor(
+        aid: String,
+        volume: List<Volume>,
+        title: String = ""
+    ) : this(BookKey.fromStorageId(aid), volume, title)
+
+    val aid: String get() = book.storageId
+}
 
 /** Canonical chapter references shared by both reader orientations. */
 fun Novel.chapterRefs(): List<List<ChapterRef>> = volume.mapIndexed { volumeIndex, item ->

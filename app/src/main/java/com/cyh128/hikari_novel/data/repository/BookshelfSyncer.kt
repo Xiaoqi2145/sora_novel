@@ -1,75 +1,97 @@
 package com.cyh128.hikari_novel.data.repository
 
-import com.cyh128.hikari_novel.R
-import com.cyh128.hikari_novel.data.model.NetworkException
+import com.cyh128.hikari_novel.data.model.Bookshelf
 import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfEntity
-import com.cyh128.hikari_novel.util.ResourceUtil
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** The highest shelf index the site exposes; its page also carries the quota. */
 private const val LAST_CLASS_ID = 5
 
+/** The Wenku8 shelf operations needed by the complete-snapshot sync. */
+interface BookshelfRemote {
+    suspend fun getBookshelf(classId: Int): Result<Bookshelf>
+}
+
+interface BookshelfSnapshotStore {
+    suspend fun replaceAll(list: List<BookshelfEntity>)
+    fun setMaxCollection(value: Int)
+}
+
+class BookshelfSyncException(
+    val failedClassIds: List<Int>,
+    cause: Throwable? = null
+) : Exception(
+    "Bookshelf sync failed for class ids ${failedClassIds.joinToString()}; local snapshot kept",
+    cause
+)
+
 /**
- * Pulls every remote shelf page and replaces the local copy with it.
+ * Pulls every remote shelf page and atomically replaces the local copy.
  *
- * This lived as two near-identical copies, one in each ViewModel that needed it
- * (login and the bookshelf tab). Besides the duplication, the login copy wiped
- * the local table *before* the requests went out, so a transient failure left
- * the user with an empty shelf and no way to tell why. The replacement now
- * happens only after the network has answered.
+ * A shelf page can legitimately be empty, so an empty page is not a failure.
+ * A request, login-page, access-denied or parser failure is. The snapshot is
+ * committed only after all six pages succeed; replacing with a partial result
+ * would delete the books from whichever groups happened to fail.
  *
  * The six pages are fetched concurrently, and the whole operation runs on
  * [Dispatchers.IO] because each page is Jsoup-parsed — that parsing used to
  * happen on the main thread, since both call sites launched from the default
  * dispatcher.
+ *
+ * Syncs share one [Mutex] so an older request cannot finish after and overwrite
+ * a newer snapshot from the same syncer.
  */
 @Singleton
 class BookshelfSyncer @Inject constructor(
-    private val wenku8Repository: Wenku8Repository,
-    private val bookshelfRepository: BookshelfRepository
+    private val remote: BookshelfRemote,
+    private val snapshotStore: BookshelfSnapshotStore
 ) {
+    private val syncMutex = Mutex()
 
-    /**
-     * Fetches all six shelves and writes them to the database.
-     *
-     * Fails only when every page failed. A partial result is still written: the
-     * pages that answered are real data, and dropping them would throw away
-     * more than it protects.
-     */
-    suspend fun sync(): Result<Unit> = withContext(Dispatchers.IO) {
-        val results = (0..LAST_CLASS_ID).map { classId ->
-            async { classId to wenku8Repository.getBookshelf(classId) }
-        }.awaitAll()
+    suspend fun sync(): Result<Unit> = syncMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val results = (0..LAST_CLASS_ID).map { classId ->
+                async { classId to remote.getBookshelf(classId) }
+            }.awaitAll()
 
-        val loaded = results.mapNotNull { (classId, result) ->
-            result.getOrNull()?.let { classId to it }
-        }
-        if (loaded.isEmpty()) {
-            return@withContext Result.failure(
-                NetworkException(ResourceUtil.getString(R.string.network_error_msg))
-            )
-        }
-
-        val rows = loaded.flatMap { (classId, shelf) ->
-            shelf.list.map { info ->
-                BookshelfEntity(
-                    aid = info.aid,
-                    bid = info.bid,
-                    detailUrl = info.detailUrl,
-                    title = info.title,
-                    img = info.img,
-                    classId = classId
+            val failed = results.mapNotNull { (classId, result) ->
+                result.exceptionOrNull()?.let { classId to it }
+            }
+            if (failed.isNotEmpty()) {
+                return@withContext Result.failure(
+                    BookshelfSyncException(
+                        failedClassIds = failed.map { it.first },
+                        cause = failed.first().second
+                    )
                 )
             }
+
+            val loaded = results.map { (classId, result) -> classId to result.getOrThrow() }
+
+            val rows = loaded.flatMap { (classId, shelf) ->
+                shelf.list.map { info ->
+                    BookshelfEntity(
+                        aid = info.aid,
+                        bid = info.bid,
+                        detailUrl = info.detailUrl,
+                        title = info.title,
+                        img = info.img,
+                        classId = classId
+                    )
+                }
+            }
+            snapshotStore.replaceAll(rows)
+            snapshotStore.setMaxCollection(
+                loaded.first { (classId, _) -> classId == LAST_CLASS_ID }.second.maxNum
+            )
+            Result.success(Unit)
         }
-        bookshelfRepository.replaceAll(rows)
-        val lastShelf = loaded.firstOrNull { (classId, _) -> classId == LAST_CLASS_ID }?.second
-        if (lastShelf != null) bookshelfRepository.setMaxCollection(lastShelf.maxNum)
-        Result.success(Unit)
     }
 }

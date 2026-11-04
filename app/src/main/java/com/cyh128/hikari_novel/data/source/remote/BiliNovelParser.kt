@@ -2,6 +2,7 @@ package com.cyh128.hikari_novel.data.source.remote
 
 import com.cyh128.hikari_novel.data.model.Chapter
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.NovelCover
 import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
@@ -188,8 +189,7 @@ object BiliNovelParser {
                     title = title,
                     img = cover,
                     detailUrl = "$DOMAIN/novel/$id.html",
-                    aid = NovelSource.BILINOVEL.storageId(id),
-                    source = NovelSource.BILINOVEL
+                    book = BookKey(NovelSource.BILINOVEL, requireNotNull(id.toIntOrNull()).toString())
                 )
             }
         if (direct != null) {
@@ -207,8 +207,7 @@ object BiliNovelParser {
                     title = title,
                     img = link.firstDescendant("img")?.let(::imageUrl).orEmpty(),
                     detailUrl = absoluteUrl(DOMAIN, href),
-                    aid = NovelSource.BILINOVEL.storageId(id),
-                    source = NovelSource.BILINOVEL
+                    book = BookKey(NovelSource.BILINOVEL, requireNotNull(id.toIntOrNull()).toString())
                 )
             }
             .distinctBy { it.aid }

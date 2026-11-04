@@ -352,6 +352,8 @@
     <string name="bookshelf_show">当前书架有 %1$d 本书，你总共收藏了 %2$d 本书\n你最多收藏 %3$d 本书</string>
     <string name="sync_tip">正在同步书架中，请勿退出</string>
     <string name="sync_completed">同步完成</string>
+    <string name="bookshelf_sync_partial_failure_prefix">书架分组 </string>
+    <string name="bookshelf_sync_partial_failure_suffix"> 同步失败，本地书架未更新</string>
     <string name="bookshelf_of_the_others">TA的书架</string>
     <string name="search_bookshelf">搜索书架</string>
     <string name="edit_bookshelf">编辑书架</string>

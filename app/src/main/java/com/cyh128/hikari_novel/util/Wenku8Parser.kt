@@ -3,6 +3,7 @@ package com.cyh128.hikari_novel.util
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.Bookshelf
 import com.cyh128.hikari_novel.data.model.BookshelfNovelInfo
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.Chapter
 import com.cyh128.hikari_novel.data.model.Comment
 import com.cyh128.hikari_novel.data.model.CommentResponse
@@ -10,6 +11,7 @@ import com.cyh128.hikari_novel.data.model.HomeBlock
 import com.cyh128.hikari_novel.data.model.LoginResponse
 import com.cyh128.hikari_novel.data.model.NovelCover
 import com.cyh128.hikari_novel.data.model.NovelInfo
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.Reply
 import com.cyh128.hikari_novel.data.model.ReplyResponse
 import com.cyh128.hikari_novel.data.model.SimpleNovelCover
@@ -50,10 +52,10 @@ object Wenku8Parser {
             val imgUrl = a.select("img").eq(0).attr("src")
             val aid = bookUrl.substring(bookUrl.indexOf("bid=") + 4)
             return NovelCover(
-                title,
-                imgUrl,
-                "https://$wenku8Node/book/$aid.htm",
-                aid
+                title = title,
+                img = imgUrl,
+                detailUrl = "https://$wenku8Node/book/$aid.htm",
+                book = BookKey(NovelSource.WENKU8, aid)
             )
         } catch (e: Exception) {
             return null
@@ -85,10 +87,10 @@ object Wenku8Parser {
             }
             result.add(
                 NovelCover(
-                    title,
-                    img,
-                    detailUrl,
-                    aid
+                    title = title,
+                    img = img,
+                    detailUrl = detailUrl,
+                    book = BookKey(NovelSource.WENKU8, aid)
                 )
             )
         }
@@ -246,7 +248,8 @@ object Wenku8Parser {
             tag.replaceRange(0, 7, "").split(" "),
             ResourceUtil.getString(R.string.heat) + tempHeat.substring(5, 7),
             trending,
-            isAnimated
+            isAnimated,
+            NovelSource.WENKU8
         )
     }
 
@@ -459,7 +462,14 @@ object Wenku8Parser {
                 }
                 val url = j.getElementsByTag("a")[0].attr("href")
                 val aid = url.substring(url.indexOf("book/") + 5, url.indexOf(".htm"))
-                blockList.add(NovelCover(title, img, url, aid))
+                blockList.add(
+                    NovelCover(
+                        title = title,
+                        img = img,
+                        detailUrl = url,
+                        book = BookKey(NovelSource.WENKU8, aid)
+                    )
+                )
             }
             homeBlockList.add(HomeBlock(blockTitle, blockList))
         }
@@ -491,7 +501,14 @@ object Wenku8Parser {
                 } catch (e: Exception) {
                     continue
                 }
-                blockList.add(NovelCover(title, img, url, aid))
+                blockList.add(
+                    NovelCover(
+                        title = title,
+                        img = img,
+                        detailUrl = url,
+                        book = BookKey(NovelSource.WENKU8, aid)
+                    )
+                )
             }
             homeBlockList.add(HomeBlock(blockTitle, blockList))
         }

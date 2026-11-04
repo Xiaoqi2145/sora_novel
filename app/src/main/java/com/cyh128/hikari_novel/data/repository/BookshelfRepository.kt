@@ -10,13 +10,13 @@ import javax.inject.Singleton
 class BookshelfRepository @Inject constructor(
     private val bookshelfInfo: BookshelfInfo,
     private val bookshelfDao: BookshelfDao
-) {
+) : BookshelfSnapshotStore {
     suspend fun upsert(bookshelfEntity: BookshelfEntity) = bookshelfDao.upsert(bookshelfEntity)
 
     suspend fun upsertAll(list: List<BookshelfEntity>) = bookshelfDao.upsertAll(list)
 
     /** Replaces the stored shelf with [list] atomically. */
-    suspend fun replaceAll(list: List<BookshelfEntity>) = bookshelfDao.replaceAll(list)
+    override suspend fun replaceAll(list: List<BookshelfEntity>) = bookshelfDao.replaceAll(list)
 
     suspend fun updateClassId(aid: String, newClassId: Int) = bookshelfDao.updateClassId(aid, newClassId)
 
@@ -30,7 +30,7 @@ class BookshelfRepository @Inject constructor(
 
     fun getByAid(aid: String) = bookshelfDao.getByAid(aid)
 
-    fun setMaxCollection(value: Int) {
+    override fun setMaxCollection(value: Int) {
         bookshelfInfo.maxCollection = value
     }
 

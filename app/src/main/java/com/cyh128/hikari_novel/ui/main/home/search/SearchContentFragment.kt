@@ -24,9 +24,9 @@ class SearchContentFragment : BaseFragment<FragmentNovelListBinding>() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val adapter = NovelCoverListAdapter(viewModel.pager, viewModel.listViewType) { aid ->
+        val adapter = NovelCoverListAdapter(viewModel.pager, viewModel.listViewType) { book ->
             startActivity<NovelInfoActivity> {
-                putExtra("aid", aid)
+                putExtra("aid", book.storageId)
             }
         }
         binding.rvFNovelList.apply {

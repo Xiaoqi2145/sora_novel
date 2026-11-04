@@ -1,6 +1,10 @@
 package com.cyh128.hikari_novel.data.di
 
 import com.cyh128.hikari_novel.data.source.BiliNovelProvider
+import com.cyh128.hikari_novel.data.repository.BookshelfRemote
+import com.cyh128.hikari_novel.data.repository.BookshelfRepository
+import com.cyh128.hikari_novel.data.repository.BookshelfSnapshotStore
+import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.source.NovelProvider
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
 import com.cyh128.hikari_novel.data.source.NovelSourceRegistry
@@ -16,6 +20,12 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class SourceModule {
+    @Binds
+    abstract fun bindWenku8BookshelfRemote(repository: Wenku8Repository): BookshelfRemote
+
+    @Binds
+    abstract fun bindBookshelfSnapshotStore(repository: BookshelfRepository): BookshelfSnapshotStore
+
     @Binds
     @IntoSet
     abstract fun bindWenku8Provider(provider: Wenku8NovelProvider): NovelProvider

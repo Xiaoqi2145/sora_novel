@@ -4,7 +4,6 @@ import android.content.Context
 import com.cyh128.hikari_novel.data.model.CachedChapter
 import com.cyh128.hikari_novel.data.model.ChapterRef
 import com.cyh128.hikari_novel.data.model.ContentSource
-import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.ReaderAnchor
 import com.cyh128.hikari_novel.data.model.ReaderOrientation
 import com.cyh128.hikari_novel.data.repository.reader.ChapterCache
@@ -21,9 +20,7 @@ import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadBookEnt
 import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadTaskEntity
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderDao
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderProgressEntity
-import com.cyh128.hikari_novel.data.source.BiliNovelProvider
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
-import com.cyh128.hikari_novel.data.source.Wenku8NovelProvider
 import com.cyh128.hikari_novel.data.source.remote.Network
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -365,27 +362,28 @@ class ReaderRepository @Inject constructor(
             wenku8Repository: Wenku8Repository,
             network: Network
         ): ChapterRemoteSource {
-            val bili = BiliNovelRepository(network)
-            return ChapterRemoteSource { ref ->
-                when (NovelSource.fromStorageId(ref.aid)) {
-                    NovelSource.WENKU8 -> wenku8Repository.getNovelContent(ref.aid, ref.cid)
-                    NovelSource.BILINOVEL ->
-                        bili.getChapter(bili.chapterUrl(ref.aid, ref.cid))
-                }
-            }
+            val providers = legacyProviders(wenku8Repository, network)
+            return ChapterRemoteSource { ref -> providers.get(ref.aid).getChapter(ref) }
         }
 
         private fun legacyProviders(
             wenku8Repository: Wenku8Repository,
             network: Network
         ): NovelProviderRegistry {
-            val wenku8 = Wenku8NovelProvider(wenku8Repository, network)
-            val bili = BiliNovelProvider(BiliNovelRepository(network))
+            val wenku8 = com.cyh128.hikari_novel.data.source.Wenku8NovelProvider(
+                wenku8Repository,
+                network
+            )
+            val bili = com.cyh128.hikari_novel.data.source.BiliNovelProvider(
+                BiliNovelRepository(network)
+            )
             return object : NovelProviderRegistry {
-                override fun get(source: NovelSource) = when (source) {
-                    NovelSource.WENKU8 -> wenku8
-                    NovelSource.BILINOVEL -> bili
-                }
+                private val bySource = listOf(wenku8, bili).associateBy { it.source }
+
+                override fun get(source: com.cyh128.hikari_novel.data.model.NovelSource) =
+                    checkNotNull(bySource[source]) {
+                        "No NovelProvider registered for $source"
+                    }
 
                 override fun all() = listOf(wenku8, bili)
             }

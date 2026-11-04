@@ -12,7 +12,6 @@ import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.SearchMode
-import com.cyh128.hikari_novel.data.model.SearchSource
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
 import com.cyh128.hikari_novel.databinding.ActivitySearchBinding
 import com.cyh128.hikari_novel.ui.detail.NovelInfoActivity
@@ -144,9 +143,9 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         binding.cgASearchSource.setOnCheckedStateChangeListener { _, checkedIds ->
             viewModel.searchSource =
                 if (checkedIds.contains(R.id.c_a_search_source_bili)) {
-                    SearchSource.BILINOVEL
+                    NovelSource.BILINOVEL
                 } else {
-                    SearchSource.WENKU8
+                    NovelSource.WENKU8
                 }
             val capabilities = viewModel.capabilities()
             binding.cgASearchMode.isEnabled = capabilities.searchAuthor
@@ -168,7 +167,11 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         viewModel.searchMode =
             if (this.binding.cASearchByNovelTitle.isChecked) SearchMode.TITLE else SearchMode.AUTHOR
         viewModel.searchSource =
-            if (binding.cASearchSourceBili.isChecked) SearchSource.BILINOVEL else SearchSource.WENKU8
+            if (binding.cASearchSourceBili.isChecked) {
+                NovelSource.BILINOVEL
+            } else {
+                NovelSource.WENKU8
+            }
         showLoadingScreen()
         viewModel.getData(true)
 

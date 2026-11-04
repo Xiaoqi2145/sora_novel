@@ -38,6 +38,10 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
 
         receiveEvent<Event>("event_novel_info_content_fragment") { event ->
             when (event) {
+                is Event.NovelInfoLoadedEvent -> {
+                    applySourceCapabilities()
+                }
+
                 is Event.NovelCatalogLoadedEvent -> {
                     if (chapterAdapter == null && viewModel.hasCatalog()) {
                         buildChapterAdapter()
@@ -99,6 +103,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
         if (viewModel.novelInfo == null) { //防止activity重建后数据丢失
             viewModel.loadNovelAndChapter()
         } else {
+            applySourceCapabilities()
             viewModel.isInBookshelf()
             initView()
             initListener()

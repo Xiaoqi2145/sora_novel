@@ -1,6 +1,8 @@
 package com.cyh128.hikari_novel.data.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class BookKeyTest {
@@ -26,5 +28,29 @@ class BookKeyTest {
 
         assertEquals("bili:2207", key.storageId)
         assertEquals(key, BookKey.fromStorageId(key.storageId))
+    }
+
+    @Test
+    fun sameRemoteIdInDifferentSourcesIsNotEqual() {
+        assertNotEquals(
+            BookKey(NovelSource.WENKU8, "2207"),
+            BookKey(NovelSource.BILINOVEL, "2207")
+        )
+    }
+
+    @Test
+    fun rejectsBlankAndMalformedIds() {
+        listOf("", "  ", "bili:", "unknown:2207", "bili:bili:2207", "bili:22 07")
+            .forEach { id ->
+                assertThrows(IllegalArgumentException::class.java) {
+                    BookKey.fromStorageId(id)
+                }
+            }
+        assertThrows(IllegalArgumentException::class.java) {
+            BookKey(NovelSource.WENKU8, "abc")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            BookKey(NovelSource.BILINOVEL, "bili:2207")
+        }
     }
 }

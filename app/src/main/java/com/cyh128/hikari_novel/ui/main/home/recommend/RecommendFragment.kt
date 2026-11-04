@@ -58,9 +58,9 @@ class RecommendFragment: BaseFragment<FragmentRecommendBinding>() {
     private fun showContent() {
         binding.tvFRecommendTitle1.text = viewModel.homeBlockList!![0].title
         binding.rvFRecommendBlock1.apply {
-            adapter = HomeBlockAdapter(viewModel.homeBlockList!![0], viewModel.listViewType) { aid ->
+            adapter = HomeBlockAdapter(viewModel.homeBlockList!![0], viewModel.listViewType) { book ->
                 startActivity<NovelInfoActivity> {
-                    putExtra("aid", aid)
+                    putExtra("aid", book.storageId)
                 }
             }
             layoutManager = if (viewModel.listViewType == ListViewType.Linear) LinearLayoutManager(context) else NovelGridLayoutManager(requireContext())
@@ -68,9 +68,9 @@ class RecommendFragment: BaseFragment<FragmentRecommendBinding>() {
 
         binding.tvFRecommendTitle2.text = viewModel.homeBlockList!![1].title
         binding.rvFRecommendBlock2.apply {
-            adapter = HomeBlockAdapter(viewModel.homeBlockList!![1], viewModel.listViewType) { aid ->
+            adapter = HomeBlockAdapter(viewModel.homeBlockList!![1], viewModel.listViewType) { book ->
                 startActivity<NovelInfoActivity> {
-                    putExtra("aid", aid)
+                    putExtra("aid", book.storageId)
                 }
             }
             layoutManager = if (viewModel.listViewType == ListViewType.Linear) LinearLayoutManager(context) else NovelGridLayoutManager(requireContext())
@@ -78,9 +78,9 @@ class RecommendFragment: BaseFragment<FragmentRecommendBinding>() {
 
         binding.tvFRecommendTitle3.text = viewModel.homeBlockList!![2].title
         binding.rvFRecommendBlock3.apply {
-            adapter = HomeBlockAdapter(viewModel.homeBlockList!![2], viewModel.listViewType) { aid ->
+            adapter = HomeBlockAdapter(viewModel.homeBlockList!![2], viewModel.listViewType) { book ->
                 startActivity<NovelInfoActivity> {
-                    putExtra("aid", aid)
+                    putExtra("aid", book.storageId)
                 }
             }
             layoutManager = if (viewModel.listViewType == ListViewType.Linear) LinearLayoutManager(context) else NovelGridLayoutManager(requireContext())
@@ -88,9 +88,9 @@ class RecommendFragment: BaseFragment<FragmentRecommendBinding>() {
 
         binding.tvFRecommendTitle4.text = viewModel.homeBlockList!![3].title
         binding.rvFRecommendBlock4.apply {
-            adapter = HomeBlockAdapter(viewModel.homeBlockList!![3], viewModel.listViewType) { aid ->
+            adapter = HomeBlockAdapter(viewModel.homeBlockList!![3], viewModel.listViewType) { book ->
                 startActivity<NovelInfoActivity> {
-                    putExtra("aid", aid)
+                    putExtra("aid", book.storageId)
                 }
             }
             layoutManager = if (viewModel.listViewType == ListViewType.Linear) LinearLayoutManager(context) else NovelGridLayoutManager(requireContext())
@@ -98,9 +98,9 @@ class RecommendFragment: BaseFragment<FragmentRecommendBinding>() {
 
         binding.tvFRecommendTitle5.text = viewModel.homeBlockList!![4].title
         binding.rvFRecommendBlock5.apply {
-            adapter = HomeBlockAdapter(viewModel.homeBlockList!![4], viewModel.listViewType) { aid ->
+            adapter = HomeBlockAdapter(viewModel.homeBlockList!![4], viewModel.listViewType) { book ->
                 startActivity<NovelInfoActivity> {
-                    putExtra("aid", aid)
+                    putExtra("aid", book.storageId)
                 }
             }
             layoutManager = if (viewModel.listViewType == ListViewType.Linear) LinearLayoutManager(context) else NovelGridLayoutManager(requireContext())

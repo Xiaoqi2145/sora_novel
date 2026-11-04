@@ -26,9 +26,9 @@ class RankingContentFragment: BaseFragment<FragmentNovelListBinding>() {
         super.onViewCreated(view, savedInstanceState)
         val ranking = requireArguments().getString("ranking")!!
 
-        val adapter = NovelCoverListAdapter(viewModel.pager, viewModel.listViewType) { aid ->
+        val adapter = NovelCoverListAdapter(viewModel.pager, viewModel.listViewType) { book ->
             startActivity<NovelInfoActivity> {
-                putExtra("aid", aid)
+                putExtra("aid", book.storageId)
             }
         }
         binding.rvFNovelList.apply {

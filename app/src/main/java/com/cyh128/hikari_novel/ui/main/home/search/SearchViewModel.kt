@@ -10,8 +10,8 @@ import com.cyh128.hikari_novel.data.model.NetworkException
 import com.cyh128.hikari_novel.data.model.NovelCover
 import com.cyh128.hikari_novel.data.model.NovelSearchQuery
 import com.cyh128.hikari_novel.data.model.SearchMode
-import com.cyh128.hikari_novel.data.model.SearchSource
 import com.cyh128.hikari_novel.data.model.SearchField
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.SearchHistoryRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
@@ -41,7 +41,7 @@ class SearchViewModel @Inject constructor(
 
     lateinit var keyword: String //搜索词
     lateinit var searchMode: SearchMode //搜索模式 标题或作者
-    var searchSource: SearchSource = SearchSource.WENKU8
+    var searchSource: NovelSource = NovelSource.WENKU8
 
     private val _initialResult = MutableLiveData<SearchInitialResult>()
     val initialResult: LiveData<SearchInitialResult> = _initialResult
@@ -60,7 +60,7 @@ class SearchViewModel @Inject constructor(
                 currentIndex = 0
             }
             ++currentIndex
-            providers.get(searchSource.toNovelSource()).search(
+            providers.get(searchSource).search(
                 NovelSearchQuery(
                     keyword = keyword,
                     field = when (searchMode) {
@@ -143,7 +143,7 @@ class SearchViewModel @Inject constructor(
 
     fun getWenku8Node() = wenku8Repository.getWenku8Node()
 
-    fun capabilities() = providers.get(searchSource.toNovelSource()).capabilities
+    fun capabilities() = providers.get(searchSource).capabilities
 
     fun supportsImportedUrl(url: String): Boolean =
         com.cyh128.hikari_novel.data.source.remote.BiliNovelParser.supportsUrl(url)
@@ -161,9 +161,4 @@ class SearchViewModel @Inject constructor(
             sendEvent(Event.RefreshSearchHistoryEvent,"event_search_activity")
         }
     }
-}
-
-private fun SearchSource.toNovelSource() = when (this) {
-    SearchSource.WENKU8 -> com.cyh128.hikari_novel.data.model.NovelSource.WENKU8
-    SearchSource.BILINOVEL -> com.cyh128.hikari_novel.data.model.NovelSource.BILINOVEL
 }

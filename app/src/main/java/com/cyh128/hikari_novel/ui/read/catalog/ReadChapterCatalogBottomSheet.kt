@@ -92,7 +92,7 @@ class ReadChapterCatalogBottomSheet : DialogFragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         novel = BundleCompat.getParcelable(requireArguments(), ARG_NOVEL, Novel::class.java)
-            ?: Novel(aid = "", volume = emptyList())
+            ?: Novel(aid = "0", volume = emptyList())
         currentVolumePos = clampVolume(requireArguments().getInt(ARG_CURRENT_VOLUME))
         currentChapterPos = clampChapter(
             currentVolumePos,

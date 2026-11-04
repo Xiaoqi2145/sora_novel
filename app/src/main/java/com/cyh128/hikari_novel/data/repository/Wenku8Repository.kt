@@ -37,7 +37,7 @@ class Wenku8Repository @Inject constructor(
     private val appConfig: AppConfig,
     private val network: Network,
     private val loginInfo: LoginInfo
-) {
+) : BookshelfRemote {
     var username: String?
         get() = loginInfo.username
         set(value) {
@@ -317,7 +317,7 @@ class Wenku8Repository @Inject constructor(
     }
 
     //获取书架
-    suspend fun getBookshelf(classId: Int = 0): Result<Bookshelf> {
+    override suspend fun getBookshelf(classId: Int): Result<Bookshelf> {
         val requestUrl: String?
         val charset: String?
         when (Locale.getDefault()) {

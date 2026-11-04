@@ -40,20 +40,28 @@ class BiliNovelProvider @Inject constructor(
         return repository.searchNovel(query.keyword)
     }
 
-    override suspend fun getDetail(book: BookKey): Result<NovelInfo> =
-        repository.getNovelInfo(BiliNovelParser.canonicalNovelUrl(book.remoteId))
+    override suspend fun getDetail(book: BookKey): Result<NovelInfo> {
+        requireSource(book)
+        return repository.getNovelInfo(BiliNovelParser.canonicalNovelUrl(book.remoteId))
+    }
 
-    override suspend fun getCatalog(book: BookKey): Result<List<Volume>> =
-        repository.getCatalog(book.remoteId).map { volumes ->
+    override suspend fun getCatalog(book: BookKey): Result<List<Volume>> {
+        requireSource(book)
+        return repository.getCatalog(book.remoteId).map { volumes ->
             BiliNovelParser.toReaderVolumes(volumes, book.storageId)
         }
+    }
 
-    override suspend fun getChapter(ref: ChapterRef): Result<ChapterContentResponse> =
-        repository.getChapter(repository.chapterUrl(ref.aid, ref.cid))
+    override suspend fun getChapter(ref: ChapterRef): Result<ChapterContentResponse> {
+        val book = BookKey.fromStorageId(ref.aid)
+        requireSource(book)
+        return repository.getChapter(repository.chapterUrl(book.storageId, ref.cid))
+    }
 
     override suspend fun downloadImage(url: String): Result<ByteArray> =
         runCatching { repository.downloadImage(url) }
 
     override fun detailUrl(book: BookKey): String =
         BiliNovelParser.canonicalNovelUrl(book.remoteId)
+
 }

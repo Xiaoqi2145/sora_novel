@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.NovelCover
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.databinding.ActivityBookshelfSearchBinding
 import com.cyh128.hikari_novel.ui.other.EmptyView
 import dagger.hilt.android.AndroidEntryPoint
@@ -49,10 +50,10 @@ class BookshelfSearchActivity: BaseActivity<ActivityBookshelfSearchBinding>() {
                 viewModel.getAllFlow.take(1).first()?.mapNotNull {
                     if (it.title.contains(keyword)) {
                         NovelCover(
-                            aid = it.aid,
                             img = it.img,
                             detailUrl = it.detailUrl,
-                            title = it.title
+                            title = it.title,
+                            book = BookKey.fromStorageId(it.aid)
                         )
                     } else null
                 } ?: emptyList()

@@ -39,3 +39,10 @@ interface NovelProviderRegistry {
     fun get(book: BookKey): NovelProvider = get(book.source)
     fun all(): List<NovelProvider>
 }
+
+/** Validate the book identity before an adapter performs any site-specific work. */
+internal fun NovelProvider.requireSource(book: BookKey) {
+    require(book.source == source) {
+        "${book.source} book routed to $source provider"
+    }
+}

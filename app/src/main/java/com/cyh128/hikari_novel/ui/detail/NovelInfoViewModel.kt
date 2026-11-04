@@ -47,8 +47,7 @@ class NovelInfoViewModel @Inject constructor(
     private var catalog: Novel? = null
     var aid: String = ""
     private var bid: String? = null
-    private var source: NovelSource = NovelSource.WENKU8
-    private var remoteId: String = ""
+    private var book = BookKey(NovelSource.WENKU8, "0")
     private var sourceUrl: String = ""
     private var catalogRequestStarted = false
 
@@ -85,10 +84,10 @@ class NovelInfoViewModel @Inject constructor(
     }
 
     val novelUrl get() = sourceUrl.ifBlank {
-        providers.get(source).detailUrl(BookKey(source, remoteId))
+        providers.get(book).detailUrl(book)
     }
 
-    fun capabilities() = providers.get(source).capabilities
+    fun capabilities() = providers.get(book).capabilities
 
     fun supportsComments() = capabilities().comments
     fun supportsRemoteBookshelf() = capabilities().remoteBookshelf
@@ -97,8 +96,7 @@ class NovelInfoViewModel @Inject constructor(
 
     fun configureSource(storageId: String) {
         if (aid == storageId && novelInfo != null) return
-        source = NovelSource.fromStorageId(storageId)
-        remoteId = NovelSource.remoteId(storageId)
+        book = BookKey.fromStorageId(storageId)
         aid = storageId
         novelInfo = null
         catalog = null
@@ -137,15 +135,12 @@ class NovelInfoViewModel @Inject constructor(
     fun loadNovelAndChapter() {
         viewModelScope.launch(Dispatchers.IO) {
             val infoRequest = async {
-                providers.get(source).getDetail(BookKey(source, remoteId))
+                providers.get(book).getDetail(book)
             }
             infoRequest.await()
                 .onSuccess { success ->
                     novelInfo = success
                     sourceUrl = success.sourceUrl
-                    if (source == NovelSource.BILINOVEL) {
-                        sendEvent(Event.InBookshelfEvent, "event_novel_info_content_fragment")
-                    }
                     sendEvent(
                         Event.NovelInfoLoadedEvent(success),
                         "event_novel_info_activity"
@@ -168,7 +163,7 @@ class NovelInfoViewModel @Inject constructor(
 
     private suspend fun getChapter() {
         catalogRequestStarted = true
-        val result = providers.get(source).getCatalog(BookKey(source, remoteId))
+        val result = providers.get(book).getCatalog(book)
         result
             .onSuccess { success ->
                 applyCatalog(success)
@@ -192,10 +187,9 @@ class NovelInfoViewModel @Inject constructor(
     private fun applyCatalog(volumes: List<Volume>) {
         catalogRequestStarted = true
         val built = Novel(
-            aid,
-            volumes,
-            novelInfo?.title.orEmpty(),
-            source
+            book = book,
+            volume = volumes,
+            title = novelInfo?.title.orEmpty()
         )
         novel = built
         catalog = built

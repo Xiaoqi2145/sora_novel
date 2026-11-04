@@ -46,18 +46,25 @@ class Wenku8NovelProvider @Inject constructor(
             )
         }
 
-    override suspend fun getDetail(book: BookKey): Result<NovelInfo> =
-        repository.getNovelInfo(
+    override suspend fun getDetail(book: BookKey): Result<NovelInfo> {
+        requireSource(book)
+        return repository.getNovelInfo(
             "https://${repository.getWenku8Node()}/modules/article/articleinfo.php?id=${book.remoteId}"
         )
+    }
 
-    override suspend fun getCatalog(book: BookKey): Result<List<Volume>> =
-        repository.getChapter(
+    override suspend fun getCatalog(book: BookKey): Result<List<Volume>> {
+        requireSource(book)
+        return repository.getChapter(
             "https://${repository.getWenku8Node()}/modules/article/reader.php?aid=${book.remoteId}"
         )
+    }
 
-    override suspend fun getChapter(ref: ChapterRef): Result<ChapterContentResponse> =
-        repository.getNovelContent(ref.aid, ref.cid)
+    override suspend fun getChapter(ref: ChapterRef): Result<ChapterContentResponse> {
+        val book = BookKey.fromStorageId(ref.aid)
+        requireSource(book)
+        return repository.getNovelContent(book.remoteId, ref.cid)
+    }
 
     override suspend fun downloadImage(url: String): Result<ByteArray> = runCatching {
         network.downloadBytes(url)
@@ -65,4 +72,5 @@ class Wenku8NovelProvider @Inject constructor(
 
     override fun detailUrl(book: BookKey): String =
         "https://${repository.getWenku8Node()}/modules/article/articleinfo.php?id=${book.remoteId}"
+
 }

@@ -1,11 +1,19 @@
 package com.cyh128.hikari_novel.data.model
 
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+
 /** A book id scoped by the provider that owns it. */
+@Parcelize
 data class BookKey(
     val source: NovelSource,
     val remoteId: String
-) {
-    val storageId: String get() = source.storageId(remoteId)
+) : Parcelable {
+    init {
+        source.storageId(remoteId)
+    }
+
+    val storageId: String get() = source.storagePrefix?.plus(remoteId) ?: remoteId
 
     companion object {
         fun fromStorageId(id: String): BookKey =

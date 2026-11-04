@@ -2,12 +2,15 @@ package com.cyh128.hikari_novel.ui.main.bookshelf
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.BookshelfNovelInfo
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfRepository
+import com.cyh128.hikari_novel.data.repository.BookshelfSyncException
 import com.cyh128.hikari_novel.data.repository.BookshelfSyncer
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.util.ResourceUtil
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -64,7 +67,17 @@ class BookshelfViewModel @Inject constructor(
             bookshelfSyncer.sync()
                 .onSuccess { sendEvent(Event.LoadSuccessEvent, "event_bookshelf_fragment") }
                 .onFailure { failure ->
-                    sendEvent(Event.NetworkErrorEvent(failure.message), "event_bookshelf_fragment")
+                    val msg = if (failure is BookshelfSyncException) {
+                        val classIds = failure.failedClassIds
+                            .joinToString("、") { (it + 1).toString() }
+                        ResourceUtil.getString(
+                            R.string.bookshelf_sync_partial_failure_prefix
+                        ) + classIds +
+                            ResourceUtil.getString(R.string.bookshelf_sync_partial_failure_suffix)
+                    } else {
+                        failure.message
+                    }
+                    sendEvent(Event.NetworkErrorEvent(msg), "event_bookshelf_fragment")
                 }
         }
     }
