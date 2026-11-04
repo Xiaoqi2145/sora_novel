@@ -3,11 +3,11 @@ package com.cyh128.hikari_novel.data.source
 import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
 import com.cyh128.hikari_novel.data.model.ChapterRef
-import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSearchQuery
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.SearchField
+import com.cyh128.hikari_novel.data.model.SearchPage
 import com.cyh128.hikari_novel.data.model.SourceCapabilities
 import com.cyh128.hikari_novel.data.model.Volume
 import com.cyh128.hikari_novel.data.repository.BiliNovelRepository
@@ -31,7 +31,7 @@ class BiliNovelProvider @Inject constructor(
         chapterDownload = true
     )
 
-    override suspend fun search(query: NovelSearchQuery): Result<NovelCoverResponse> {
+    override suspend fun search(query: NovelSearchQuery): Result<SearchPage> {
         if (query.field != SearchField.TITLE || query.page != 1) {
             return Result.failure(
                 SourceException(
@@ -40,7 +40,9 @@ class BiliNovelProvider @Inject constructor(
                 )
             )
         }
-        return repository.searchNovel(query.keyword).normalizeSourceFailure()
+        return repository.searchNovel(query.keyword).normalizeSourceFailure().map { response ->
+            SearchPage(items = response.curPage, nextPage = null)
+        }
     }
 
     override suspend fun getDetail(book: BookKey): Result<NovelInfo> {

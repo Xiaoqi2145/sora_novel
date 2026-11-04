@@ -3,10 +3,10 @@ package com.cyh128.hikari_novel.data.source
 import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
 import com.cyh128.hikari_novel.data.model.ChapterRef
-import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSearchQuery
 import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.model.SearchPage
 import com.cyh128.hikari_novel.data.model.SourceCapabilities
 import com.cyh128.hikari_novel.data.model.Volume
 import org.junit.Assert.assertEquals
@@ -67,7 +67,7 @@ class NovelSourceRegistryTest {
     ) : NovelProvider {
         override val capabilities = SourceCapabilities()
 
-        override suspend fun search(query: NovelSearchQuery): Result<NovelCoverResponse> =
+        override suspend fun search(query: NovelSearchQuery): Result<SearchPage> =
             error("not used")
 
         override suspend fun getDetail(book: BookKey): Result<NovelInfo> =
@@ -94,7 +94,7 @@ class NovelSourceRegistryTest {
         CommentsProvider {
         override val capabilities = SourceCapabilities()
 
-        override suspend fun search(query: NovelSearchQuery): Result<NovelCoverResponse> =
+        override suspend fun search(query: NovelSearchQuery): Result<SearchPage> =
             error("not used")
 
         override suspend fun getDetail(book: BookKey): Result<NovelInfo> =

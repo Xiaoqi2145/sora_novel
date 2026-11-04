@@ -7,8 +7,10 @@ import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.LoadMode
 import com.cyh128.hikari_novel.data.model.NovelCover
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.repository.AppRepository
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -17,8 +19,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RankingViewModel @Inject constructor(
-    private val wenku8Repository: Wenku8Repository,
-    private val appRepository: AppRepository
+    private val appRepository: AppRepository,
+    private val features: ProviderFeatureRegistry
 ) : ViewModel() {
     private var currentIndex: Int = 0
     private var maxNum: Int? = null //总页数
@@ -34,14 +36,19 @@ class RankingViewModel @Inject constructor(
                 pager.clear()
             }
             ++currentIndex
-            wenku8Repository.getNovelByRanking(getRanking(ranking), currentIndex)
+            val discovery = features.features(NovelSource.WENKU8).discovery
+                ?: return@launch
+            discovery.ranking(getRanking(ranking), currentIndex)
                 .onSuccess { success ->
                     pager.addAll(success.curPage)
                     maxNum = success.maxNum
                     sendEvent(Event.LoadSuccessEvent, "event_ranking_view_model")
                 }.onFailure { failure ->
                     --currentIndex
-                    sendEvent(Event.NetworkErrorEvent(failure.message), "event_ranking_view_model")
+                    sendEvent(
+                        Event.NetworkErrorEvent(failure.toUserMessage()),
+                        "event_ranking_view_model"
+                    )
                 }
         }
     }
@@ -66,5 +73,4 @@ class RankingViewModel @Inject constructor(
         else -> throw IllegalArgumentException("Unknown Argument")
     }
 
-    fun getWenku8Node() = wenku8Repository.getWenku8Node()
 }

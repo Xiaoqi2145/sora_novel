@@ -11,6 +11,8 @@ import com.cyh128.hikari_novel.data.source.NovelProvider
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
 import com.cyh128.hikari_novel.data.source.NovelSourceRegistry
 import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
+import com.cyh128.hikari_novel.data.source.SourceUrlResolver
+import com.cyh128.hikari_novel.data.source.remote.BiliSourceUrlResolver
 import com.cyh128.hikari_novel.data.source.Wenku8NovelProvider
 import dagger.Binds
 import dagger.Module
@@ -49,4 +51,8 @@ abstract class SourceModule {
     @Binds
     @Singleton
     abstract fun bindFeatureRegistry(registry: NovelSourceRegistry): ProviderFeatureRegistry
+
+    @Binds
+    @IntoSet
+    abstract fun bindBiliUrlResolver(resolver: BiliSourceUrlResolver): SourceUrlResolver
 }

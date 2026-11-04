@@ -97,9 +97,6 @@ object BiliNovelParser {
             imgUrl = cover,
             introduce = description,
             tag = tags,
-            heat = heat,
-            trending = "",
-            isAnimated = false,
             source = NovelSource.BILINOVEL,
             sourceUrl = canonicalNovelUrl(requestedUrl),
             descriptionHtml = description

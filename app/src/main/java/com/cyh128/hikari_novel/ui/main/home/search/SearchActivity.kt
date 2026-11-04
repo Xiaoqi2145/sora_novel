@@ -2,6 +2,7 @@ package com.cyh128.hikari_novel.ui.main.home.search
 
 import android.content.Context
 import android.os.Bundle
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.lifecycle.Lifecycle
@@ -12,6 +13,7 @@ import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.SearchMode
+import com.google.android.material.chip.Chip
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
 import com.cyh128.hikari_novel.databinding.ActivitySearchBinding
 import com.cyh128.hikari_novel.ui.detail.NovelInfoActivity
@@ -73,6 +75,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         }
 
         initListener()
+        initSources()
         observeInitialResult()
 
         if (!isFromOtherActivity) { //避免直接搜索时弹出输入法挡视线
@@ -125,7 +128,8 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.confirm) { _, _ ->
                     val url = input.text?.toString()?.trim().orEmpty()
-                    if (!viewModel.supportsImportedUrl(url)) {
+                    val book = viewModel.resolveImportedUrl(url)
+                    if (book == null) {
                         Snackbar.make(
                             binding.root,
                             R.string.import_bilinovel_invalid,
@@ -134,26 +138,47 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                         return@setPositiveButton
                     }
                     startActivity<NovelInfoActivity> {
-                        putExtra("aid", viewModel.importedStorageId(url))
+                        putExtra("aid", book.storageId)
                     }
                 }
                 .show()
         }
 
-        binding.cgASearchSource.setOnCheckedStateChangeListener { _, checkedIds ->
-            viewModel.searchSource =
-                if (checkedIds.contains(R.id.c_a_search_source_bili)) {
-                    NovelSource.BILINOVEL
-                } else {
-                    NovelSource.WENKU8
-                }
+        binding.cgASearchSource.setOnCheckedStateChangeListener { group, _ ->
+            val chip = group.findViewById<Chip>(group.checkedChipId)
+            viewModel.searchSource = chip?.tag as? NovelSource ?: return@setOnCheckedStateChangeListener
             val capabilities = viewModel.capabilities()
             binding.cgASearchMode.isEnabled = capabilities.searchAuthor
             binding.cASearchByNovelTitle.isEnabled = capabilities.searchTitle
             binding.cASearchByAuthor.isEnabled = capabilities.searchAuthor
-            if (!capabilities.searchTitle) binding.cASearchByNovelTitle.isChecked = false
-            if (!capabilities.searchAuthor) binding.cASearchByAuthor.isChecked = false
+            if (!capabilities.searchTitle) {
+                binding.cASearchByNovelTitle.isChecked = false
+            }
+            if (!capabilities.searchAuthor) {
+                binding.cASearchByAuthor.isChecked = false
+            }
+            if (!binding.cASearchByNovelTitle.isChecked &&
+                !binding.cASearchByAuthor.isChecked
+            ) {
+                binding.cASearchByNovelTitle.isChecked = capabilities.searchTitle
+            }
         }
+    }
+
+    private fun initSources() {
+        val group = binding.cgASearchSource
+        group.removeAllViews()
+        viewModel.sources().forEachIndexed { index, description ->
+            val chip = Chip(this).apply {
+                id = View.generateViewId()
+                text = description.displayName
+                tag = description.source
+                isCheckable = true
+                setEnsureMinTouchTargetSize(false)
+            }
+            group.addView(chip, index)
+        }
+        group.check((group.getChildAt(0) as Chip).id)
     }
 
     fun search(keyword: String) {
@@ -166,12 +191,9 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         viewModel.keyword = keyword
         viewModel.searchMode =
             if (this.binding.cASearchByNovelTitle.isChecked) SearchMode.TITLE else SearchMode.AUTHOR
-        viewModel.searchSource =
-            if (binding.cASearchSourceBili.isChecked) {
-                NovelSource.BILINOVEL
-            } else {
-                NovelSource.WENKU8
-            }
+        viewModel.searchSource = (binding.cgASearchSource.findViewById<Chip>(
+            binding.cgASearchSource.checkedChipId
+        )?.tag as? NovelSource) ?: NovelSource.WENKU8
         showLoadingScreen()
         viewModel.getData(true)
 

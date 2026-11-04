@@ -323,6 +323,7 @@
     <string name="bookshelf_sync_partial_failure_suffix"> 同步失敗，本地書架未更新</string>
     <string name="comments_not_supported">目前來源不支援評論</string>
     <string name="feature_unsupported">目前來源不支援此操作</string>
+    <string name="unknown">未知</string>
     <string name="bookshelf_of_the_others">TA的書架</string>
     <string name="search_bookshelf">搜索書架</string>
     <string name="edit_bookshelf">編輯書架</string>

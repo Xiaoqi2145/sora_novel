@@ -3,10 +3,10 @@ package com.cyh128.hikari_novel.data.source
 import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
 import com.cyh128.hikari_novel.data.model.ChapterRef
-import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSearchQuery
 import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.model.SearchPage
 import com.cyh128.hikari_novel.data.model.SourceCapabilities
 import com.cyh128.hikari_novel.data.model.Volume
 
@@ -20,7 +20,7 @@ interface NovelProvider {
     val source: NovelSource
     val capabilities: SourceCapabilities
 
-    suspend fun search(query: NovelSearchQuery): Result<NovelCoverResponse>
+    suspend fun search(query: NovelSearchQuery): Result<SearchPage>
     suspend fun getDetail(book: BookKey): Result<NovelInfo>
     suspend fun getCatalog(book: BookKey): Result<List<Volume>>
     suspend fun getChapter(ref: ChapterRef): Result<ChapterContentResponse>

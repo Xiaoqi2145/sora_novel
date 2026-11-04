@@ -29,6 +29,13 @@ UI / ReaderRepository / EpubExporter
 账号操作携带 `(source, accountId, generation)` 上下文。登录、退出或切换会话会
 递增代次，旧请求在提交前校验失败，不能写入新账号视图。
 
+来源显示名与排序由 `SourceCatalog` 从注册表生成；URL 导入通过可选的
+`SourceUrlResolver` 返回 `BookKey`。搜索结果统一为 `SearchPage(items, nextPage)`，
+请求捕获 `(source, keyword, field, generation)`，迟到响应被丢弃，失败不跳页。
+
+`DiscoveryProvider` 是首页发现入口的可选能力。当前推荐、分类、排行和完结由
+文库8适配器提供；没有该能力的来源仍可使用搜索与本地收藏。
+
 ## 能力边界
 
 不同站点不要求拥有完全相同功能。`SourceCapabilities` 显式声明搜索作者、分页、
@@ -54,12 +61,13 @@ provider 边界把失败归一化为 `SourceException`，区分不支持、未�
 详情页主按钮只操作本地收藏，不要求登录；远程收藏、退出登录和远程同步都不
 删除本地收藏。远程快照事务按账号范围替换，账号代次变化后旧响应不能提交。
 
+详情模型通过 `BookDetails` 暴露公共字段，趋势、热度和动画状态进入可选的
+`BookExtraMetadata`；缺失值与明确否定分开表达，不再把空值显示成虚构结论。
+
 ## 未完成
 
-- 搜索 ViewModel 仍直接解析 Bili URL。
-- `NovelInfo` 已要求显式来源，但其站点专属字段仍需在后续批次收敛为公共详情模型。
-- 首页发现与搜索来源 UI 仍未完全由注册表驱动，URL 导入也尚未迁移到
-  `SourceUrlResolver`。
+- `NovelInfo` 旧字段仍在迁移期保留，后续批次应让所有调用方改用 `BookDetails`。
+- 首页发现仍固定显示当前支持发现的来源入口，来源切换后的发现视图尚未产品化。
 - 书架 v1→v2 迁移已有模拟器测试；真实站点账号切换和跨设备同步仍需人工冒烟。
 
 2026-11-04 核对后的实施顺序、迁移规则和验收标准见

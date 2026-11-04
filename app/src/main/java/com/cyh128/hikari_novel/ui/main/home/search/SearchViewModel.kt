@@ -5,8 +5,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.Event
-import com.cyh128.hikari_novel.data.model.InFiveSecondException
-import com.cyh128.hikari_novel.data.model.NetworkException
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.NovelCover
 import com.cyh128.hikari_novel.data.model.NovelSearchQuery
 import com.cyh128.hikari_novel.data.model.SearchMode
@@ -14,24 +13,28 @@ import com.cyh128.hikari_novel.data.model.SearchField
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.SearchHistoryRepository
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
+import com.cyh128.hikari_novel.data.source.SourceCatalog
+import com.cyh128.hikari_novel.data.source.SourceErrorKind
+import com.cyh128.hikari_novel.data.source.SourceException
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    private val wenku8Repository: Wenku8Repository,
     private val providers: NovelProviderRegistry,
+    private val sourceCatalog: SourceCatalog,
     private val appRepository: AppRepository,
     private val searchHistoryRepository: SearchHistoryRepository
 ) : ViewModel() {
-    private var currentIndex: Int = 0
-    private var maxNum: Int? = null //总页数
+    private val requestState = SearchRequestState()
+    private var searchJob: Job? = null
 
     val listViewType get() = appRepository.getListViewType()
 
@@ -53,29 +56,32 @@ class SearchViewModel @Inject constructor(
     }
 
     fun getData(isInit: Boolean) {
-        viewModelScope.launch {
+        val request = requestState.begin(
+            source = searchSource,
+            keyword = keyword,
+            field = searchMode.toField(),
+            reset = isInit
+        )
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             if (isInit) {
-                maxNum = null
                 pager.clear()
-                currentIndex = 0
             }
-            ++currentIndex
-            providers.get(searchSource).search(
+            val page = requestState.page() ?: return@launch
+            providers.get(request.source).search(
                 NovelSearchQuery(
-                    keyword = keyword,
-                    field = when (searchMode) {
-                        SearchMode.TITLE -> SearchField.TITLE
-                        SearchMode.AUTHOR -> SearchField.AUTHOR
-                    },
-                    page = currentIndex
+                    keyword = request.keyword,
+                    field = request.field,
+                    page = page
                 )
             ).onSuccess { success ->
-                if (success.curPage.isEmpty()) {
+                if (!requestState.isCurrent(request)) return@onSuccess
+                requestState.commitPage(request, page, success.nextPage)
+                if (success.items.isEmpty()) {
                     if (isInit) _initialResult.postValue(SearchInitialResult.Empty)
                     sendEvent(Event.SearchResultEmptyEvent, "event_search_activity")
                 } else {
-                    pager.addAll(success.curPage)
-                    maxNum = success.maxNum
+                    pager.addAll(success.items)
                     if (isInit) {
                         _initialResult.postValue(SearchInitialResult.Content)
                         sendEvent(Event.SearchInitSuccessEvent,"event_search_activity")
@@ -83,8 +89,10 @@ class SearchViewModel @Inject constructor(
                     else sendEvent(Event.LoadSuccessEvent,"event_search_content_fragment")
                 }
             }.onFailure { failure ->
-                when (failure) {
-                    is InFiveSecondException -> {
+                if (!requestState.isCurrent(request)) return@onFailure
+                requestState.failPage(request)
+                when ((failure as? SourceException)?.kind) {
+                    SourceErrorKind.RATE_LIMITED -> {
                         if (isInit) {
                             _initialResult.postValue(
                                 SearchInitialResult.Error(failure.message)
@@ -95,30 +103,21 @@ class SearchViewModel @Inject constructor(
                         } else {
                             sendEvent(Event.SearchLoadErrorCauseByInFiveSecondEvent,"event_search_content_fragment")
                         }
-                        --currentIndex
                     }
-
-                    is NetworkException -> {
-                        if (isInit) {
-                            _initialResult.postValue(SearchInitialResult.Error(failure.message))
-                        }
-                        sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_activity")
-                        sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_content_fragment")
-                    }
-
                     else -> {
                         if (isInit) {
-                            _initialResult.postValue(SearchInitialResult.Error(failure.message))
+                            _initialResult.postValue(SearchInitialResult.Error(failure.toUserMessage()))
                         }
-                        sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_activity")
-                        sendEvent(Event.NetworkErrorEvent(failure.message),"event_search_content_fragment")
+                        val message = failure.toUserMessage()
+                        sendEvent(Event.NetworkErrorEvent(message),"event_search_activity")
+                        sendEvent(Event.NetworkErrorEvent(message),"event_search_content_fragment")
                     }
                 }
             }
         }
     }
 
-    fun haveMore() = maxNum == null || currentIndex < maxNum!!
+    fun haveMore() = requestState.haveMore()
 
     fun getSearchHistory() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -141,17 +140,11 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    fun getWenku8Node() = wenku8Repository.getWenku8Node()
-
     fun capabilities() = providers.get(searchSource).capabilities
 
-    fun supportsImportedUrl(url: String): Boolean =
-        com.cyh128.hikari_novel.data.source.remote.BiliNovelParser.supportsUrl(url)
+    fun resolveImportedUrl(url: String): BookKey? = sourceCatalog.resolveUrl(url)
 
-    fun importedStorageId(url: String): String =
-        com.cyh128.hikari_novel.data.model.NovelSource.BILINOVEL.storageId(
-            com.cyh128.hikari_novel.data.source.remote.BiliNovelParser.novelId(url)
-        )
+    fun sources() = sourceCatalog.sources
 
     fun deleteAllSearchHistory() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -161,4 +154,10 @@ class SearchViewModel @Inject constructor(
             sendEvent(Event.RefreshSearchHistoryEvent,"event_search_activity")
         }
     }
+
+}
+
+private fun SearchMode.toField(): SearchField = when (this) {
+    SearchMode.TITLE -> SearchField.TITLE
+    SearchMode.AUTHOR -> SearchField.AUTHOR
 }

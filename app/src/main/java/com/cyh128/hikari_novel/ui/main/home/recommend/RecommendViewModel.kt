@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.HomeBlock
 import com.cyh128.hikari_novel.data.repository.AppRepository
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -14,8 +16,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RecommendViewModel @Inject constructor(
-    private val wenku8Repository: Wenku8Repository,
-    private val appRepository: AppRepository
+    private val appRepository: AppRepository,
+    private val features: ProviderFeatureRegistry
 ) : ViewModel() {
     var homeBlockList: List<HomeBlock>? = null
 
@@ -23,12 +25,17 @@ class RecommendViewModel @Inject constructor(
 
     fun getData() {
         viewModelScope.launch(Dispatchers.IO) {
-            wenku8Repository.getRecommend()
+            val discovery = features.features(NovelSource.WENKU8).discovery
+                ?: return@launch
+            discovery.recommend()
                 .onSuccess { success ->
                     homeBlockList = success
                     sendEvent(Event.LoadSuccessEvent, "event_recommend_view_model")
                 }.onFailure { failure ->
-                    sendEvent(Event.NetworkErrorEvent(failure.message), "event_recommend_view_model")
+                    sendEvent(
+                        Event.NetworkErrorEvent(failure.toUserMessage()),
+                        "event_recommend_view_model"
+                    )
                 }
         }
     }

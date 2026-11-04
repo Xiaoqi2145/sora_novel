@@ -142,11 +142,12 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                         )
                     )
                 }
-                tvFNovelInfoContentFinUpdate.text = nv.finUpdate
-                tvFNovelInfoContentHeat.text = nv.heat
-                tvFNovelInfoContentTrending.text = nv.trending
+                tvFNovelInfoContentFinUpdate.text = nv.details.lastUpdated
+                tvFNovelInfoContentHeat.text = nv.extras.heat.orEmpty()
+                tvFNovelInfoContentTrending.text = nv.extras.trending.orEmpty()
 
-                if (nv.isAnimated) {
+                when (nv.extras.isAnimated) {
+                    true -> {
                     tvFNovelInfoContentIsAnimated.text = getString(R.string.animated)
                     ivFNovelInfoContentAnim.setImageDrawable(
                         AppCompatResources.getDrawable(
@@ -154,7 +155,8 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                             R.drawable.ic_live_tv
                         )
                     )
-                } else {
+                    }
+                    false -> {
                     tvFNovelInfoContentIsAnimated.text = getString(R.string.not_animated)
                     ivFNovelInfoContentAnim.setImageDrawable(
                         AppCompatResources.getDrawable(
@@ -162,6 +164,16 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                             R.drawable.ic_tv_off
                         )
                     )
+                    }
+                    null -> {
+                        tvFNovelInfoContentIsAnimated.text = getString(R.string.unknown)
+                        ivFNovelInfoContentAnim.setImageDrawable(
+                            AppCompatResources.getDrawable(
+                                requireContext(),
+                                R.drawable.ic_help
+                            )
+                        )
+                    }
                 }
 
                 Glide.with(ivFNovelInfoContent)

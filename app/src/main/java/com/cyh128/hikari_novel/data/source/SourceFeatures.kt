@@ -2,7 +2,9 @@ package com.cyh128.hikari_novel.data.source
 
 import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.CommentResponse
+import com.cyh128.hikari_novel.data.model.HomeBlock
 import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.ReplyResponse
 import com.cyh128.hikari_novel.data.model.SourceCapabilities
 import com.cyh128.hikari_novel.data.model.UserInfo
@@ -48,6 +50,13 @@ interface CommentsProvider {
     suspend fun getReplies(book: BookKey, replyUrl: String, page: Int): Result<ReplyResponse>
 }
 
+interface DiscoveryProvider {
+    suspend fun recommend(): Result<List<HomeBlock>>
+    suspend fun category(category: String, sort: String, page: Int): Result<NovelCoverResponse>
+    suspend fun ranking(ranking: String, page: Int): Result<NovelCoverResponse>
+    suspend fun completion(page: Int): Result<NovelCoverResponse>
+}
+
 /**
  * Capabilities and callable implementations are published together, so a
  * boolean cannot disagree with the object that performs the operation.
@@ -58,6 +67,7 @@ data class ProviderFeatures(
     val remoteBookshelf: RemoteBookshelfProvider? = null,
     val voting: VotingProvider? = null,
     val comments: CommentsProvider? = null,
+    val discovery: DiscoveryProvider? = null,
     val contentCapabilities: SourceCapabilities = SourceCapabilities()
 ) {
     val capabilities: SourceCapabilities
@@ -70,6 +80,8 @@ data class ProviderFeatures(
             comments = comments != null,
             chapterDownload = contentCapabilities.chapterDownload
         )
+
+    val hasDiscovery: Boolean get() = discovery != null
 }
 
 interface ProviderFeatureRegistry {

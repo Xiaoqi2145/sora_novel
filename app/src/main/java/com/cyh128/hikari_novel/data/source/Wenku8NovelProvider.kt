@@ -4,12 +4,14 @@ import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
 import com.cyh128.hikari_novel.data.model.ChapterRef
 import com.cyh128.hikari_novel.data.model.CommentResponse
-import com.cyh128.hikari_novel.data.model.NovelCoverResponse
+import com.cyh128.hikari_novel.data.model.HomeBlock
 import com.cyh128.hikari_novel.data.model.NovelInfo
+import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelSearchQuery
 import com.cyh128.hikari_novel.data.model.ReplyResponse
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.SearchField
+import com.cyh128.hikari_novel.data.model.SearchPage
 import com.cyh128.hikari_novel.data.model.SourceCapabilities
 import com.cyh128.hikari_novel.data.model.UserInfo
 import com.cyh128.hikari_novel.data.model.Volume
@@ -25,7 +27,12 @@ class Wenku8NovelProvider @Inject constructor(
     private val repository: Wenku8Repository,
     private val network: Network,
     private val accountContexts: AccountContextStore
-) : NovelProvider, SourceAccount, RemoteBookshelfProvider, VotingProvider, CommentsProvider {
+) : NovelProvider,
+    SourceAccount,
+    RemoteBookshelfProvider,
+    VotingProvider,
+    CommentsProvider,
+    DiscoveryProvider {
     override val source = NovelSource.WENKU8
 
     override val capabilities = SourceCapabilities(
@@ -35,7 +42,7 @@ class Wenku8NovelProvider @Inject constructor(
         chapterDownload = true
     )
 
-    override suspend fun search(query: NovelSearchQuery): Result<NovelCoverResponse> =
+    override suspend fun search(query: NovelSearchQuery): Result<SearchPage> =
         (when (query.field) {
             SearchField.TITLE -> repository.searchNovelByTitle(
                 query.keyword.urlEncode(),
@@ -46,7 +53,12 @@ class Wenku8NovelProvider @Inject constructor(
                 query.keyword.urlEncode(),
                 query.page
             )
-        }).normalizeSourceFailure()
+        }).normalizeSourceFailure().map { response ->
+            SearchPage(
+                items = response.curPage,
+                nextPage = query.page.takeIf { it < response.maxNum }?.plus(1)
+            )
+        }
 
     override suspend fun getDetail(book: BookKey): Result<NovelInfo> {
         requireSource(book)
@@ -191,6 +203,22 @@ class Wenku8NovelProvider @Inject constructor(
         requireSource(book)
         return repository.getReply(replyUrl, page).normalizeSourceFailure()
     }
+
+    override suspend fun recommend(): Result<List<HomeBlock>> =
+        repository.getRecommend().normalizeSourceFailure()
+
+    override suspend fun category(
+        category: String,
+        sort: String,
+        page: Int
+    ): Result<NovelCoverResponse> =
+        repository.getNovelByCategory(category, sort, page).normalizeSourceFailure()
+
+    override suspend fun ranking(ranking: String, page: Int): Result<NovelCoverResponse> =
+        repository.getNovelByRanking(ranking, page).normalizeSourceFailure()
+
+    override suspend fun completion(page: Int): Result<NovelCoverResponse> =
+        repository.getCompletionNovel(page).normalizeSourceFailure()
 
     private fun loginRequired() = SourceException(
         SourceErrorKind.LOGIN_REQUIRED,
