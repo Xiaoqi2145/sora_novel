@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.BookshelfNovelInfo
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfRepository
 import com.cyh128.hikari_novel.data.repository.BookshelfSyncException
 import com.cyh128.hikari_novel.data.repository.BookshelfSyncer
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
 import com.cyh128.hikari_novel.util.ResourceUtil
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,7 +24,8 @@ class BookshelfViewModel @Inject constructor(
     private val wenku8Repository: Wenku8Repository,
     private val appRepository: AppRepository,
     private val bookshelfRepository: BookshelfRepository,
-    private val bookshelfSyncer: BookshelfSyncer
+    private val bookshelfSyncer: BookshelfSyncer,
+    private val features: ProviderFeatureRegistry
 ) : ViewModel() {
     var getAllFlow = bookshelfRepository.getAll()
 
@@ -32,11 +35,19 @@ class BookshelfViewModel @Inject constructor(
 
     val listViewType get() = appRepository.getListViewType()
 
-    fun isLoggedIn() = wenku8Repository.hasStoredLogin()
+    fun isLoggedIn() = features.features(NovelSource.WENKU8).account?.isLoggedIn() == true
+
+    private fun supportsRemoteBookshelf() =
+        features.features(NovelSource.WENKU8).remoteBookshelf != null
 
     //批量移除小说
     fun removeNovelFromList(list: List<BookshelfNovelInfo>, classId: Int) {
         viewModelScope.launch(Dispatchers.IO) {
+            if (!isLoggedIn()) {
+                sendEvent(Event.LoginRequiredEvent, "event_bookshelf_fragment")
+                return@launch
+            }
+            if (!supportsRemoteBookshelf()) return@launch
             wenku8Repository.removeNovelFromList(list.map { it.bid }, classId)
                 .onSuccess {
                     list.forEach { bookshelfRepository.delete(it.aid) }
@@ -49,6 +60,11 @@ class BookshelfViewModel @Inject constructor(
     //移动到其它书架
     fun moveNovelToOther(list: List<BookshelfNovelInfo>, classId: Int, newClassId: Int) {
         viewModelScope.launch(Dispatchers.IO) {
+            if (!isLoggedIn()) {
+                sendEvent(Event.LoginRequiredEvent, "event_bookshelf_fragment")
+                return@launch
+            }
+            if (!supportsRemoteBookshelf()) return@launch
             wenku8Repository.moveNovelToOther(list.map { it.bid }, classId, newClassId)
                 .onSuccess {
                     list.forEach { b -> bookshelfRepository.updateClassId(b.aid, newClassId) }

@@ -1,0 +1,110 @@
+package com.cyh128.hikari_novel.data.source
+
+import com.cyh128.hikari_novel.R
+import com.cyh128.hikari_novel.data.model.EmptyException
+import com.cyh128.hikari_novel.data.model.InFiveSecondException
+import com.cyh128.hikari_novel.data.model.LoginSession
+import com.cyh128.hikari_novel.data.model.NetworkException
+import com.cyh128.hikari_novel.data.source.remote.BiliHttpException
+import com.cyh128.hikari_novel.util.ResourceUtil
+import java.io.IOException
+import java.net.SocketTimeoutException
+import org.jsoup.HttpStatusException
+import kotlinx.coroutines.CancellationException
+
+enum class SourceErrorKind {
+    UNSUPPORTED,
+    LOGIN_REQUIRED,
+    ACCESS_DENIED,
+    RATE_LIMITED,
+    TIMEOUT,
+    NOT_FOUND,
+    PARSE_FAILED,
+    NETWORK_FAILED
+}
+
+/**
+ * A normalized failure at a provider boundary. The cause remains available for
+ * diagnostics and callers that need site-specific behavior.
+ */
+class SourceException(
+    val kind: SourceErrorKind,
+    override val message: String?,
+    val httpStatus: Int? = null,
+    val retryAfterMillis: Long? = null,
+    cause: Throwable? = null
+) : Exception(message, cause)
+
+fun Throwable.toSourceException(): SourceException {
+    if (this is SourceException) return this
+    if (this is CancellationException) throw this
+    if (this is BiliHttpException) {
+        return SourceException(
+            kind = when {
+                isAccessDenied -> SourceErrorKind.ACCESS_DENIED
+                code == 429 -> SourceErrorKind.RATE_LIMITED
+                code == 404 -> SourceErrorKind.NOT_FOUND
+                else -> SourceErrorKind.NETWORK_FAILED
+            },
+            message = message,
+            httpStatus = code,
+            retryAfterMillis = retryAfterMillis,
+            cause = this
+        )
+    }
+    if (this is UnsupportedOperationException) {
+        return SourceException(SourceErrorKind.UNSUPPORTED, message, cause = this)
+    }
+    if (this is SourceException) return this
+    if (this is InFiveSecondException) {
+        return SourceException(
+            SourceErrorKind.RATE_LIMITED,
+            message,
+            retryAfterMillis = LoginSession.FIVE_SECOND_RETRY_MILLIS,
+            cause = this
+        )
+    }
+    if (this is SocketTimeoutException ||
+        (this is IOException && message.orEmpty().contains("timeout", ignoreCase = true))
+    ) {
+        return SourceException(SourceErrorKind.TIMEOUT, message, cause = this)
+    }
+    if (this is EmptyException) {
+        return SourceException(SourceErrorKind.NOT_FOUND, message, cause = this)
+    }
+    if (this is HttpStatusException) {
+        return SourceException(
+            kind = when {
+                statusCode == 403 -> SourceErrorKind.ACCESS_DENIED
+                statusCode == 404 -> SourceErrorKind.NOT_FOUND
+                statusCode == 429 -> SourceErrorKind.RATE_LIMITED
+                else -> SourceErrorKind.NETWORK_FAILED
+            },
+            message = message,
+            httpStatus = statusCode,
+            cause = this
+        )
+    }
+    if (this is NetworkException || this is IOException) {
+        return SourceException(SourceErrorKind.NETWORK_FAILED, message, cause = this)
+    }
+    if (this is IllegalArgumentException || this is IllegalStateException) {
+        return SourceException(SourceErrorKind.PARSE_FAILED, message, cause = this)
+    }
+    return SourceException(SourceErrorKind.NETWORK_FAILED, message, cause = this)
+}
+
+fun Throwable.toUserMessage(): String? =
+    (this as? SourceException)?.kind?.let { kind ->
+        when (kind) {
+            SourceErrorKind.UNSUPPORTED -> ResourceUtil.getString(R.string.feature_unsupported)
+            SourceErrorKind.LOGIN_REQUIRED -> ResourceUtil.getString(R.string.login_required)
+            SourceErrorKind.ACCESS_DENIED -> ResourceUtil.getString(R.string.http_code_403)
+            SourceErrorKind.RATE_LIMITED -> ResourceUtil.getString(R.string.http_code_429)
+            SourceErrorKind.TIMEOUT -> message
+                ?: ResourceUtil.getString(R.string.network_error_msg)
+            SourceErrorKind.NOT_FOUND,
+            SourceErrorKind.PARSE_FAILED,
+            SourceErrorKind.NETWORK_FAILED -> message
+        }
+    } ?: message

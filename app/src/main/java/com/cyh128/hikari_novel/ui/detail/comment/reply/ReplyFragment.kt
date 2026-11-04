@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cyh128.hikari_novel.base.BaseBottomSheetDialogFragment
 import com.cyh128.hikari_novel.data.model.Event
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.databinding.FragmentReplyBinding
 import com.cyh128.hikari_novel.ui.detail.comment.CommentActivity
 import com.cyh128.hikari_novel.ui.detail.user_bookshelf.UserBookshelfActivity
@@ -20,6 +21,7 @@ class ReplyFragment : BaseBottomSheetDialogFragment<FragmentReplyBinding>() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val book = BookKey.fromStorageId(requireArguments().getString("aid")!!)
         val url = requireArguments().getString("url")!!
         val adapter = ReplyListAdapter(
             list = viewModel.pager,
@@ -34,7 +36,7 @@ class ReplyFragment : BaseBottomSheetDialogFragment<FragmentReplyBinding>() {
             layoutManager = LinearLayoutManager(requireContext())
             this.adapter = adapter
             setOnLoadMoreListener {
-                if (viewModel.haveMore()) viewModel.getReply(url)
+                if (viewModel.haveMore()) viewModel.getReply(book, url)
                 else loadMoreEnd()
             }
         }
@@ -61,7 +63,7 @@ class ReplyFragment : BaseBottomSheetDialogFragment<FragmentReplyBinding>() {
             }
         }
 
-        viewModel.getReply(url)
+        viewModel.getReply(book, url)
     }
 
     override fun onDismiss(dialog: DialogInterface) {

@@ -13,12 +13,16 @@ import com.cyh128.hikari_novel.data.repository.BookshelfRepository
 import com.cyh128.hikari_novel.data.repository.HorizontalReadRepository
 import com.cyh128.hikari_novel.data.repository.VerticalReadRepository
 import com.cyh128.hikari_novel.data.repository.VisitHistoryRepository
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.repository.ReaderRepository
 import com.cyh128.hikari_novel.data.model.ChapterRef
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.repository.epub.EpubExporter
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
+import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
+import com.cyh128.hikari_novel.data.source.RemoteBookshelfProvider
+import com.cyh128.hikari_novel.data.source.SourceErrorKind
+import com.cyh128.hikari_novel.data.source.SourceException
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.cyh128.hikari_novel.data.source.local.database.bookshelf.BookshelfEntity
 import com.cyh128.hikari_novel.data.source.local.database.visit_history.VisitHistoryEntity
 import com.cyh128.hikari_novel.util.TimeUtil
@@ -32,7 +36,6 @@ import java.io.File
 
 @HiltViewModel
 class NovelInfoViewModel @Inject constructor(
-    private val wenku8Repository: Wenku8Repository,
     private val appRepository: AppRepository,
     private val visitHistoryRepository: VisitHistoryRepository,
     private val verticalReadRepository: VerticalReadRepository,
@@ -40,6 +43,7 @@ class NovelInfoViewModel @Inject constructor(
     private val bookshelfRepository: BookshelfRepository,
     private val readerRepository: ReaderRepository,
     private val providers: NovelProviderRegistry,
+    private val features: ProviderFeatureRegistry,
     private val epubExporter: EpubExporter
 ) : ViewModel() {
     var novelInfo: NovelInfo? = null
@@ -87,7 +91,7 @@ class NovelInfoViewModel @Inject constructor(
         providers.get(book).detailUrl(book)
     }
 
-    fun capabilities() = providers.get(book).capabilities
+    fun capabilities() = features.capabilities(book.source)
 
     fun supportsComments() = capabilities().comments
     fun supportsRemoteBookshelf() = capabilities().remoteBookshelf
@@ -130,7 +134,7 @@ class NovelInfoViewModel @Inject constructor(
         }
     }
 
-    fun isLoggedIn(): Boolean = wenku8Repository.hasStoredLogin()
+    fun isLoggedIn(): Boolean = features.features(book).account?.isLoggedIn() == true
 
     fun loadNovelAndChapter() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -148,7 +152,10 @@ class NovelInfoViewModel @Inject constructor(
                     getChapter()
                 }
                 .onFailure { failure ->
-                    sendEvent(Event.NetworkErrorEvent(failure.message), "event_novel_info_activity")
+                    sendEvent(
+                        Event.NetworkErrorEvent(failure.toUserMessage()),
+                        "event_novel_info_activity"
+                    )
                 }
         }
     }
@@ -169,7 +176,7 @@ class NovelInfoViewModel @Inject constructor(
                 applyCatalog(success)
             }.onFailure { failure ->
                 catalogRequestStarted = false
-                sendCatalogFailure(failure.message)
+                sendCatalogFailure(failure.toUserMessage())
             }
     }
 
@@ -218,53 +225,25 @@ class NovelInfoViewModel @Inject constructor(
         )
     }
 
-    private suspend fun removeNovel() {
-        wenku8Repository.removeNovel(bid!!)
-            .onSuccess {
-                bookshelfRepository.delete(aid)
-            }.onFailure { failure ->
-                sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
-            }
-    }
-
-    private suspend fun addNovel() {
-        wenku8Repository.addNovel(aid)
-            .onSuccess { success ->
-                if (!success) sendEvent(Event.AddToBookshelfFailure,"event_novel_info_content_fragment")
-                else {
-                    wenku8Repository.getBookshelf(0)
-                        .onSuccess { bookshelf ->
-                            val bnl = bookshelf.list.find { it.aid == aid }
-                            bookshelfRepository.upsert(
-                                BookshelfEntity(
-                                    aid = bnl!!.aid,
-                                    bid = bnl.bid,
-                                    detailUrl = bnl.detailUrl,
-                                    title = bnl.title,
-                                    img = bnl.img,
-                                    classId = 0
-                                )
-                            )
-                        }.onFailure { failure ->
-                            sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
-                        }
-                }
-            }.onFailure { failure ->
-                sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
-            }
-    }
-
     fun voteNovel() {
         viewModelScope.launch(Dispatchers.IO) {
-            if (!wenku8Repository.hasStoredLogin()) {
+            if (!isLoggedIn()) {
                 sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
                 return@launch
             }
-            wenku8Repository.novelVote(aid)
+            val voting = features.features(book).voting ?: return@launch
+            voting.vote(book)
                 .onSuccess { success ->
                     sendEvent(Event.VoteSuccessEvent(success),"event_novel_info_content_fragment")
                 }.onFailure { failure ->
-                    sendEvent(Event.NetworkErrorEvent(failure.message),"event_novel_info_activity")
+                    if ((failure as? SourceException)?.kind == SourceErrorKind.LOGIN_REQUIRED) {
+                        sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
+                    } else {
+                        sendEvent(
+                            Event.NetworkErrorEvent(failure.toUserMessage()),
+                            "event_novel_info_activity"
+                        )
+                    }
                 }
         }
     }
@@ -299,22 +278,69 @@ class NovelInfoViewModel @Inject constructor(
     fun addOrRemoveBook() {
         viewModelScope.launch(Dispatchers.IO) {
             if (!supportsRemoteBookshelf()) return@launch
-            if (!wenku8Repository.hasStoredLogin()) {
+            if (!isLoggedIn()) {
                 sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
                 return@launch
             }
+            val remoteBookshelf = features.features(book).remoteBookshelf ?: return@launch
             if (isInBookshelf) { //在书架中时
-                removeNovel()
+                remoteBookshelf.remove(book)
+                    .onSuccess {
+                        bookshelfRepository.delete(aid)
+                        isInBookshelf = false
+                        bid = null
+                    }
+                    .onFailure {
+                        if ((it as? SourceException)?.kind == SourceErrorKind.LOGIN_REQUIRED) {
+                            sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
+                        } else {
+                            sendEvent(
+                                Event.NetworkErrorEvent(it.toUserMessage()),
+                                "event_novel_info_activity"
+                            )
+                        }
+                    }
             } else {
-                addNovel()
+                remoteBookshelf.add(book)
+                    .onSuccess {
+                        refreshLocalBookshelfEntry(remoteBookshelf)
+                    }
+                    .onFailure {
+                        if ((it as? SourceException)?.kind == SourceErrorKind.LOGIN_REQUIRED) {
+                            sendEvent(Event.LoginRequiredEvent, "event_novel_info_content_fragment")
+                        } else {
+                            sendEvent(
+                                Event.NetworkErrorEvent(it.toUserMessage()),
+                                "event_novel_info_activity"
+                            )
+                        }
+                    }
             }
-//            getAllBookshelf() //刷新书架列表
-
-            /*
-            获取最新的bookshelfList，不能用bookshelfRepository.bookshelfList.value
-            否则获取不到最新的bookshelfList
-            */
             isInBookshelf() //重新获取bid
+        }
+    }
+
+    private suspend fun refreshLocalBookshelfEntry(
+        remoteBookshelf: RemoteBookshelfProvider
+    ) {
+        remoteBookshelf.entries().onSuccess { entries ->
+            entries.firstOrNull { it.book == book }?.let { entry ->
+                bookshelfRepository.upsert(
+                    BookshelfEntity(
+                        aid = entry.book.storageId,
+                        bid = entry.sourceEntryId,
+                        detailUrl = entry.detailUrl,
+                        title = entry.title,
+                        img = entry.coverUrl,
+                        classId = entry.groupId ?: 0
+                    )
+                )
+            }
+        }.onFailure {
+            sendEvent(
+                Event.NetworkErrorEvent(it.toUserMessage()),
+                "event_novel_info_activity"
+            )
         }
     }
 }

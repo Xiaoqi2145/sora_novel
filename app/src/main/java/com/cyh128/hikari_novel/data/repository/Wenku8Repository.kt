@@ -20,6 +20,8 @@ import com.cyh128.hikari_novel.data.model.UserInfo
 import com.cyh128.hikari_novel.data.model.Volume
 import com.cyh128.hikari_novel.data.source.local.mmkv.AppConfig
 import com.cyh128.hikari_novel.data.source.local.mmkv.LoginInfo
+import com.cyh128.hikari_novel.data.source.AccountContextStore
+import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.source.remote.Network
 import com.cyh128.hikari_novel.util.HttpCodeParser
 import com.cyh128.hikari_novel.util.ResourceUtil
@@ -36,7 +38,8 @@ import javax.inject.Singleton
 class Wenku8Repository @Inject constructor(
     private val appConfig: AppConfig,
     private val network: Network,
-    private val loginInfo: LoginInfo
+    private val loginInfo: LoginInfo,
+    private val accountContexts: AccountContextStore
 ) : BookshelfRemote {
     var username: String?
         get() = loginInfo.username
@@ -52,6 +55,7 @@ class Wenku8Repository @Inject constructor(
         get() = loginInfo.cookie
         set(value) {
             loginInfo.cookie = value
+            accountContexts.setAccount(NovelSource.WENKU8, username)
         }
     var expDate: Long?
         get() = loginInfo.expDate
@@ -73,6 +77,7 @@ class Wenku8Repository @Inject constructor(
     )
 
     fun clearLoginInfo() {
+        accountContexts.invalidate(NovelSource.WENKU8)
         username = null
         password = null
         expDate = null

@@ -21,6 +21,7 @@ import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadTaskEnt
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderDao
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderProgressEntity
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
+import com.cyh128.hikari_novel.data.source.AccountContextStore
 import com.cyh128.hikari_novel.data.source.remote.Network
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -372,7 +373,8 @@ class ReaderRepository @Inject constructor(
         ): NovelProviderRegistry {
             val wenku8 = com.cyh128.hikari_novel.data.source.Wenku8NovelProvider(
                 wenku8Repository,
-                network
+                network,
+                AccountContextStore()
             )
             val bili = com.cyh128.hikari_novel.data.source.BiliNovelProvider(
                 BiliNovelRepository(network)

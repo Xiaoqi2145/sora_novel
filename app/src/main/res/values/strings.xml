@@ -354,6 +354,8 @@
     <string name="sync_completed">同步完成</string>
     <string name="bookshelf_sync_partial_failure_prefix">书架分组 </string>
     <string name="bookshelf_sync_partial_failure_suffix"> 同步失败，本地书架未更新</string>
+    <string name="comments_not_supported">当前来源不支持评论</string>
+    <string name="feature_unsupported">当前来源不支持此操作</string>
     <string name="bookshelf_of_the_others">TA的书架</string>
     <string name="search_bookshelf">搜索书架</string>
     <string name="edit_bookshelf">编辑书架</string>

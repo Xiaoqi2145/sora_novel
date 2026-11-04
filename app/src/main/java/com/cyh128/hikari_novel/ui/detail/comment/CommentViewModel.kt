@@ -2,10 +2,13 @@ package com.cyh128.hikari_novel.ui.detail.comment
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.Comment
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.LoadMode
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
+import com.cyh128.hikari_novel.util.ResourceUtil
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -14,15 +17,19 @@ import javax.inject.Inject
 
 @HiltViewModel
 class CommentViewModel @Inject constructor(
-    private val wenku8Repository: Wenku8Repository
+    private val features: ProviderFeatureRegistry
 ) : ViewModel() {
     var isDialogShown = false
 
     private var maxNum: Int? = null
     val list = mutableListOf<Comment>()
 
-    lateinit var aid: String
+    private lateinit var book: BookKey
     private var currentIndex: Int = 0
+
+    fun configure(book: BookKey) {
+        this.book = book
+    }
 
     fun getComment(mode: LoadMode) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -31,7 +38,17 @@ class CommentViewModel @Inject constructor(
                 list.clear()
             }
             ++currentIndex
-            wenku8Repository.getComment(aid, currentIndex)
+            val comments = features.features(book).comments
+            if (comments == null) {
+                sendEvent(
+                    Event.NetworkErrorEvent(
+                        ResourceUtil.getString(R.string.comments_not_supported)
+                    ),
+                    "event_comment_activity"
+                )
+                return@launch
+            }
+            comments.getComments(book, currentIndex)
                 .onSuccess { success ->
                     list.addAll(success.list)
                     maxNum = success.maxNum

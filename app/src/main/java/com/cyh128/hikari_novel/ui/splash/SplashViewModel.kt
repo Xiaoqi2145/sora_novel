@@ -7,6 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.cyh128.hikari_novel.data.source.remote.Wenku8CookieJar
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,23 +22,31 @@ import javax.inject.Inject
 class SplashViewModel @Inject constructor(
     private val wenku8Repository: Wenku8Repository,
     private val appRepository: AppRepository,
-    private val wenku8CookieJar: Wenku8CookieJar
+    private val wenku8CookieJar: Wenku8CookieJar,
+    private val features: ProviderFeatureRegistry
 ) : ViewModel() {
     private val _loggingInText = MutableLiveData<String>()
     val loggingInText: LiveData<String> = _loggingInText
 
-    fun isNotLoggedIn(): Boolean = !wenku8Repository.hasStoredLogin()
+    private fun account() = features.features(NovelSource.WENKU8).account
+
+    fun isNotLoggedIn(): Boolean = account()?.isLoggedIn() != true
 
     fun isOnline() {
         viewModelScope.launch(Dispatchers.IO) {
-            wenku8Repository.isOnline()
-                .onSuccess {
+            account()?.refreshSession()?.onSuccess { online ->
+                if (online) {
                     sendEvent(Event.LogInSuccessEvent, "event_splash_activity")
-                }.onFailure {
+                } else {
                     wenku8CookieJar.clear()
-                    wenku8Repository.clearLoginInfo()
+                    account()?.logout()
                     sendEvent(Event.LogInFailureEvent, "event_splash_activity")
                 }
+            }?.onFailure {
+                wenku8CookieJar.clear()
+                account()?.logout()
+                sendEvent(Event.LogInFailureEvent, "event_splash_activity")
+            }
         }
     }
 

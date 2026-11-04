@@ -34,20 +34,24 @@ class BiliNovelProvider @Inject constructor(
     override suspend fun search(query: NovelSearchQuery): Result<NovelCoverResponse> {
         if (query.field != SearchField.TITLE || query.page != 1) {
             return Result.failure(
-                UnsupportedOperationException("哔哩轻小说目前只支持第一页标题搜索")
+                SourceException(
+                    SourceErrorKind.UNSUPPORTED,
+                    "哔哩轻小说目前只支持第一页标题搜索"
+                )
             )
         }
-        return repository.searchNovel(query.keyword)
+        return repository.searchNovel(query.keyword).normalizeSourceFailure()
     }
 
     override suspend fun getDetail(book: BookKey): Result<NovelInfo> {
         requireSource(book)
         return repository.getNovelInfo(BiliNovelParser.canonicalNovelUrl(book.remoteId))
+            .normalizeSourceFailure()
     }
 
     override suspend fun getCatalog(book: BookKey): Result<List<Volume>> {
         requireSource(book)
-        return repository.getCatalog(book.remoteId).map { volumes ->
+        return repository.getCatalog(book.remoteId).normalizeSourceFailure().map { volumes ->
             BiliNovelParser.toReaderVolumes(volumes, book.storageId)
         }
     }
@@ -56,10 +60,11 @@ class BiliNovelProvider @Inject constructor(
         val book = BookKey.fromStorageId(ref.aid)
         requireSource(book)
         return repository.getChapter(repository.chapterUrl(book.storageId, ref.cid))
+            .normalizeSourceFailure()
     }
 
     override suspend fun downloadImage(url: String): Result<ByteArray> =
-        runCatching { repository.downloadImage(url) }
+        runCatching { repository.downloadImage(url) }.normalizeSourceFailure()
 
     override fun detailUrl(book: BookKey): String =
         BiliNovelParser.canonicalNovelUrl(book.remoteId)

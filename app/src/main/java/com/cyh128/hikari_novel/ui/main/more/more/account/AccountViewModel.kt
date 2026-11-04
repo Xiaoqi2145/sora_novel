@@ -6,8 +6,10 @@ import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.SignedInException
 import com.cyh128.hikari_novel.data.model.TempSignInException
 import com.cyh128.hikari_novel.data.model.UserInfo
-import com.cyh128.hikari_novel.data.repository.Wenku8Repository
-import com.cyh128.hikari_novel.data.source.remote.Wenku8CookieJar
+import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
+import com.cyh128.hikari_novel.data.source.SourceException
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -17,21 +19,26 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AccountViewModel @Inject constructor(
-    private val wenku8Repository: Wenku8Repository,
-    private val wenku8CookieJar: Wenku8CookieJar
+    private val features: ProviderFeatureRegistry
 ) : ViewModel() {
     lateinit var userInfo: UserInfo
 
-    fun isLoggedIn() = wenku8Repository.hasStoredLogin()
+    private fun account() = features.features(NovelSource.WENKU8).account
+
+    fun isLoggedIn() = account()?.isLoggedIn() == true
 
     fun getUserInfo() {
         viewModelScope.launch(Dispatchers.IO) {
-            wenku8Repository.getUserInfo()
+            val account = account() ?: return@launch
+            account.getProfile()
                 .onSuccess { success ->
                     userInfo = success
                     sendEvent(Event.LoadSuccessEvent,"event_account_activity")
                 }.onFailure { failure ->
-                    sendEvent(Event.NetworkErrorEvent(failure.message),"event_account_activity")
+                    sendEvent(
+                        Event.NetworkErrorEvent(failure.toUserMessage()),
+                        "event_account_activity"
+                    )
                 }
         }
     }
@@ -40,29 +47,27 @@ class AccountViewModel @Inject constructor(
     fun clearLoginInfo() {
         // The MMKV copy and the OkHttp cookie jar are separate stores; clearing
         // only the former leaves the previous session on disk.
-        wenku8CookieJar.clear()
-        wenku8Repository.clearLoginInfo()
+        account()?.logout()
     }
 
     fun signIn() {
         viewModelScope.launch(Dispatchers.IO) {
-            wenku8Repository.loginWenku8Com()
-                .onSuccess {
-                    signInAfterLoggedIn()
-                }.onFailure { failure ->
-                    if (failure is TempSignInException) sendEvent(Event.TempSignInUnableEvent,"event_account_activity")
-                    else sendEvent(Event.NetworkErrorEvent(failure.message),"event_account_activity")
+            account()?.signIn()
+                ?.onSuccess {
+                    sendEvent(Event.SignInSuccessEvent,"event_account_activity")
+                }?.onFailure { failure ->
+                    val cause = (failure as? SourceException)?.cause
+                    when (cause) {
+                        is TempSignInException ->
+                            sendEvent(Event.TempSignInUnableEvent, "event_account_activity")
+                        is SignedInException ->
+                            sendEvent(Event.SignInFailureEvent, "event_account_activity")
+                        else -> sendEvent(
+                            Event.NetworkErrorEvent(failure.toUserMessage()),
+                            "event_account_activity"
+                        )
+                    }
                 }
         }
-    }
-
-    private suspend fun signInAfterLoggedIn() {
-        wenku8Repository.sign()
-            .onSuccess {
-                sendEvent(Event.SignInSuccessEvent,"event_account_activity")
-            }.onFailure { failure ->
-                if (failure is SignedInException) sendEvent(Event.SignInFailureEvent,"event_account_activity")
-                else sendEvent(Event.NetworkErrorEvent(failure.message),"event_account_activity")
-            }
     }
 }

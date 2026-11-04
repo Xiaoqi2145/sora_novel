@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
+import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.LoadMode
 import com.cyh128.hikari_novel.databinding.ActivityCommentBinding
 import com.cyh128.hikari_novel.ui.detail.comment.reply.ReplyFragment
@@ -67,7 +68,7 @@ class CommentActivity : BaseActivity<ActivityCommentBinding>() {
             viewModel.getComment(LoadMode.REFRESH)
         }
 
-        viewModel.aid = intent.getStringExtra("aid")!!
+        viewModel.configure(BookKey.fromStorageId(intent.getStringExtra("aid")!!))
         viewModel.getComment(LoadMode.REFRESH)
 
         binding.srlAComment.isRefreshing = true
@@ -77,7 +78,10 @@ class CommentActivity : BaseActivity<ActivityCommentBinding>() {
         //防抖动
         if (viewModel.isDialogShown) return
         ReplyFragment().apply {
-            arguments = Bundle().also { it.putString("url", url) }
+            arguments = Bundle().also {
+                it.putString("url", url)
+                it.putString("aid", intent.getStringExtra("aid"))
+            }
             show(supportFragmentManager,"replyFragment")
         }
         viewModel.isDialogShown = true
