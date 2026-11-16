@@ -89,10 +89,10 @@ class BiliNovelParserTest {
             """.trimIndent(),
             "https://www.linovelib.com/novel/2207.html"
         )
-        assertEquals("测试书名", info.title)
-        assertEquals("作者甲", info.author)
+        assertEquals("测试书名", info.details.title)
+        assertEquals("作者甲", info.details.author)
         assertEquals(NovelSource.BILINOVEL, info.source)
-        assertEquals("https://www.bilinovel.net/novel/2207.html", info.sourceUrl)
+        assertEquals("https://www.bilinovel.net/novel/2207.html", info.details.sourceUrl)
 
         val volumes = BiliNovelParser.parseCatalog(
             """

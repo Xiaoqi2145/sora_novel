@@ -10,10 +10,6 @@ import com.cyh128.hikari_novel.data.repository.reader.ChapterCache
 import com.cyh128.hikari_novel.data.repository.reader.ChapterLoader
 import com.cyh128.hikari_novel.data.repository.reader.ChapterRemoteSource
 import com.cyh128.hikari_novel.data.repository.reader.ChapterPrefetcher
-import com.cyh128.hikari_novel.data.repository.reader.DefaultChapterLoader
-import com.cyh128.hikari_novel.data.repository.reader.DefaultChapterPrefetcher
-import com.cyh128.hikari_novel.data.repository.reader.ReaderDaoProgressStore
-import com.cyh128.hikari_novel.data.repository.reader.RoomChapterCache
 import com.cyh128.hikari_novel.data.repository.reader.ReaderProgressStore
 import com.cyh128.hikari_novel.data.source.local.database.reader.BookmarkEntity
 import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadBookEntity
@@ -21,8 +17,6 @@ import com.cyh128.hikari_novel.data.source.local.database.reader.DownloadTaskEnt
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderDao
 import com.cyh128.hikari_novel.data.source.local.database.reader.ReaderProgressEntity
 import com.cyh128.hikari_novel.data.source.NovelProviderRegistry
-import com.cyh128.hikari_novel.data.source.AccountContextStore
-import com.cyh128.hikari_novel.data.source.remote.Network
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -57,35 +51,6 @@ class ReaderRepository @Inject constructor(
     private val providers: NovelProviderRegistry,
     @ApplicationContext private val context: Context
 ) {
-    /**
-     * Source-compatible bridge for tests or integrations that used to construct
-     * the repository directly. Hilt uses the primary collaborator-based ctor.
-     */
-    @Deprecated("Use dependency injection with the collaborator-based constructor")
-    constructor(
-        wenku8Repository: Wenku8Repository,
-        dao: ReaderDao,
-        network: Network,
-        context: Context
-    ) : this(
-        chapterLoader = DefaultChapterLoader(
-            legacyRemote(wenku8Repository, network),
-            RoomChapterCache(dao)
-        ),
-        chapterCache = RoomChapterCache(dao),
-        progressStore = ReaderDaoProgressStore(dao),
-        chapterPrefetcher = DefaultChapterPrefetcher(
-            DefaultChapterLoader(
-                legacyRemote(wenku8Repository, network),
-                RoomChapterCache(dao)
-            )
-        ),
-        dao = dao,
-        chapterRemoteSource = legacyRemote(wenku8Repository, network),
-        providers = legacyProviders(wenku8Repository, network),
-        context = context
-    )
-
     private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val downloadMutex = Mutex()
 
@@ -359,38 +324,6 @@ class ReaderRepository @Inject constructor(
         providers.get(aid).downloadImage(url).getOrThrow()
 
     private companion object {
-        private fun legacyRemote(
-            wenku8Repository: Wenku8Repository,
-            network: Network
-        ): ChapterRemoteSource {
-            val providers = legacyProviders(wenku8Repository, network)
-            return ChapterRemoteSource { ref -> providers.get(ref.aid).getChapter(ref) }
-        }
-
-        private fun legacyProviders(
-            wenku8Repository: Wenku8Repository,
-            network: Network
-        ): NovelProviderRegistry {
-            val wenku8 = com.cyh128.hikari_novel.data.source.Wenku8NovelProvider(
-                wenku8Repository,
-                network,
-                AccountContextStore()
-            )
-            val bili = com.cyh128.hikari_novel.data.source.BiliNovelProvider(
-                BiliNovelRepository(network)
-            )
-            return object : NovelProviderRegistry {
-                private val bySource = listOf(wenku8, bili).associateBy { it.source }
-
-                override fun get(source: com.cyh128.hikari_novel.data.model.NovelSource) =
-                    checkNotNull(bySource[source]) {
-                        "No NovelProvider registered for $source"
-                    }
-
-                override fun all() = listOf(wenku8, bili)
-            }
-        }
-
         /**
          * Cap concurrent image downloads. High enough to hide per-URL latency,
          * low enough to stay within the shared OkHttp pool's default limit.

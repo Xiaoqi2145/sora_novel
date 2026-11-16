@@ -12,7 +12,7 @@ import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.NovelSource
-import com.cyh128.hikari_novel.data.model.SearchMode
+import com.cyh128.hikari_novel.data.model.SearchField
 import com.google.android.material.chip.Chip
 import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchHistoryEntity
 import com.cyh128.hikari_novel.databinding.ActivitySearchBinding
@@ -190,7 +190,11 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
 
         viewModel.keyword = keyword
         viewModel.searchMode =
-            if (this.binding.cASearchByNovelTitle.isChecked) SearchMode.TITLE else SearchMode.AUTHOR
+            if (this.binding.cASearchByNovelTitle.isChecked) {
+                SearchField.TITLE
+            } else {
+                SearchField.AUTHOR
+            }
         viewModel.searchSource = (binding.cgASearchSource.findViewById<Chip>(
             binding.cgASearchSource.checkedChipId
         )?.tag as? NovelSource) ?: NovelSource.WENKU8

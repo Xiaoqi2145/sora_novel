@@ -28,9 +28,9 @@ class BiliNovelLiveFixtureTest {
         val file = File("..", ".tmp/detail-2083.html")
         assumeTrue(file.isFile)
         val info = BiliNovelParser.parseInfo(file.readText(), "2083")
-        assertEquals("Death Need Round", info.title)
-        assertEquals("朝浦", info.author)
-        assertTrue(info.imgUrl.endsWith("2083s.jpg?1676967651"))
+        assertEquals("Death Need Round", info.details.title)
+        assertEquals("朝浦", info.details.author)
+        assertTrue(info.details.coverUrl.endsWith("2083s.jpg?1676967651"))
     }
 
     @Test

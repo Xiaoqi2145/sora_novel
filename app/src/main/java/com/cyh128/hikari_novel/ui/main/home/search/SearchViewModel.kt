@@ -8,7 +8,6 @@ import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.NovelCover
 import com.cyh128.hikari_novel.data.model.NovelSearchQuery
-import com.cyh128.hikari_novel.data.model.SearchMode
 import com.cyh128.hikari_novel.data.model.SearchField
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.repository.AppRepository
@@ -43,7 +42,7 @@ class SearchViewModel @Inject constructor(
     var historyList: MutableList<String> = mutableListOf() //指针，勿动
 
     lateinit var keyword: String //搜索词
-    lateinit var searchMode: SearchMode //搜索模式 标题或作者
+    lateinit var searchMode: SearchField //搜索模式 标题或作者
     var searchSource: NovelSource = NovelSource.WENKU8
 
     private val _initialResult = MutableLiveData<SearchInitialResult>()
@@ -59,7 +58,7 @@ class SearchViewModel @Inject constructor(
         val request = requestState.begin(
             source = searchSource,
             keyword = keyword,
-            field = searchMode.toField(),
+            field = searchMode,
             reset = isInit
         )
         searchJob?.cancel()
@@ -155,9 +154,4 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-}
-
-private fun SearchMode.toField(): SearchField = when (this) {
-    SearchMode.TITLE -> SearchField.TITLE
-    SearchMode.AUTHOR -> SearchField.AUTHOR
 }

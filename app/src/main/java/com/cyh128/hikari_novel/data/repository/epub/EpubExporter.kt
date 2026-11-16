@@ -58,7 +58,7 @@ class EpubExporter @Inject constructor(
 
             val outputDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "epub")
                 .apply { mkdirs() }
-            val output = File(outputDir, "${safeFileName(info.title.ifBlank { novel.title })}.epub")
+            val output = File(outputDir, "${safeFileName(info.details.title.ifBlank { novel.title })}.epub")
             val temporary = File(outputDir, output.name + ".tmp")
             temporary.delete()
 
@@ -103,7 +103,7 @@ class EpubExporter @Inject constructor(
                 val resources = linkedMapOf<String, ByteArray>()
                 var imageCounter = 0
                 var navCounter = 0
-                val coverHref = downloadCover(info.imgUrl, info.source)?.let { (extension, bytes) ->
+                val coverHref = downloadCover(info.details.coverUrl, info.source)?.let { (extension, bytes) ->
                     val href = "images/cover.$extension"
                     resources[href] = bytes
                     manifest.appendLine(
@@ -167,7 +167,7 @@ class EpubExporter @Inject constructor(
                     <?xml version="1.0" encoding="UTF-8"?>
                     <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
                       <head><meta name="dtb:uid" content="$bookId"/><meta name="dtb:depth" content="1"/><meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>
-                      <docTitle><text>${escape(info.title)}</text></docTitle>
+                      <docTitle><text>${escape(info.details.title)}</text></docTitle>
                       <navMap>$ncxItems</navMap>
                     </ncx>
                     """.trimIndent().toByteArray(StandardCharsets.UTF_8)
@@ -189,11 +189,11 @@ class EpubExporter @Inject constructor(
                     <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id">
                       <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
                         <dc:identifier id="book-id">$bookId</dc:identifier>
-                        <dc:title>${escape(info.title)}</dc:title>
-                        <dc:creator>${escape(info.author)}</dc:creator>
+                        <dc:title>${escape(info.details.title)}</dc:title>
+                        <dc:creator>${escape(info.details.author)}</dc:creator>
                         <dc:language>zh-CN</dc:language>
-                        <dc:source>${escape(info.sourceUrl)}</dc:source>
-                        <dc:description>${escape(BiliNovelParser.htmlToText(info.descriptionHtml))}</dc:description>
+                        <dc:source>${escape(info.details.sourceUrl)}</dc:source>
+                        <dc:description>${escape(BiliNovelParser.htmlToText(info.details.summaryHtml))}</dc:description>
                         <meta property="dcterms:modified">$modified</meta>
                         ${if (coverHref != null) """<meta name="cover" content="cover-image"/>""" else ""}
                       </metadata>

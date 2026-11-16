@@ -17,4 +17,7 @@ data class BookExtraMetadata(
     val heat: String? = null,
     val trending: String? = null,
     val isAnimated: Boolean? = null
-)
+) {
+    val normalizedHeat: String? get() = heat?.takeIf(String::isNotBlank)
+    val normalizedTrending: String? get() = trending?.takeIf(String::isNotBlank)
+}

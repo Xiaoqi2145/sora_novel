@@ -55,34 +55,10 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                     binding.ervFNovelInfoContent.visibility = View.GONE
                 }
 
-                Event.AddToBookshelfFailure -> {
-                    MaterialAlertDialogBuilder(requireActivity())
-                        .setIcon(R.drawable.ic_error)
-                        .setTitle(R.string.add_novel_error)
-                        .setMessage(R.string.add_novel_error_msg)
-                        .setCancelable(false)
-                        .setPositiveButton(R.string.ok) { _, _ -> }
-                        .show()
-                }
-
-                Event.InBookshelfEvent -> {
-                    applySourceCapabilities()
-                    if (viewModel.supportsRemoteBookshelf()) setRemoveNovelButton()
-                    binding.bFNovelInfoContentBookshelf.isEnabled = true
-                }
-
                 Event.LoginRequiredEvent -> {
                     binding.bFNovelInfoContentBookshelf.isEnabled = true
                     binding.bFNovelInfoContentVote.isEnabled = true
                     showLoginRequired()
-                }
-
-                Event.NotInBookshelfEvent -> {
-                    applySourceCapabilities()
-                    if (viewModel.supportsRemoteBookshelf()) {
-                        setAddNovelButton()
-                    }
-                    binding.bFNovelInfoContentBookshelf.isEnabled = true
                 }
 
                 Event.LocalFavoriteChangedEvent -> {
@@ -108,7 +84,6 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
             viewModel.loadNovelAndChapter()
         } else {
             applySourceCapabilities()
-            viewModel.isInBookshelf()
             initView()
             initListener()
             viewModel.loadCatalogIfNeeded()
@@ -123,17 +98,17 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
         applySourceCapabilities()
         binding.apply {
             viewModel.novelInfo!!.also { nv ->
-                tvFNovelInfoContentTitle.text = nv.title
+                tvFNovelInfoContentTitle.text = nv.details.title
                 tvFNovelInfoContentAuthor.apply {
-                    text = nv.author
+                    text = nv.details.author
                     setOnClickListener {
                         startActivity<SearchActivity> {
-                            putExtra("author", nv.author)
+                            putExtra("author", nv.details.author)
                         }
                     }
                 }
 
-                nv.status.also { status ->
+                nv.details.status.also { status ->
                     tvFNovelInfoContentStatus.text = status
                     if (status == "已完结") ivFNovelInfoContentStatus.setImageDrawable(
                         AppCompatResources.getDrawable(
@@ -143,8 +118,8 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                     )
                 }
                 tvFNovelInfoContentFinUpdate.text = nv.details.lastUpdated
-                tvFNovelInfoContentHeat.text = nv.extras.heat.orEmpty()
-                tvFNovelInfoContentTrending.text = nv.extras.trending.orEmpty()
+                tvFNovelInfoContentHeat.text = nv.extras.normalizedHeat.orEmpty()
+                tvFNovelInfoContentTrending.text = nv.extras.normalizedTrending.orEmpty()
 
                 when (nv.extras.isAnimated) {
                     true -> {
@@ -177,20 +152,20 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 }
 
                 Glide.with(ivFNovelInfoContent)
-                    .load(nv.imgUrl)
+                    .load(nv.details.coverUrl)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .into(ivFNovelInfoContent)
 
                 etvFNovelInfoContent.setContent(
                     Html.fromHtml(
-                        nv.descriptionHtml.ifBlank { nv.introduce },
+                        nv.details.summaryHtml,
                         Html.FROM_HTML_MODE_COMPACT
                     ).toString()
                 )
                 rvFNovelInfoContent.apply {
                     layoutManager =
                         LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
-                    adapter = TagChipAdapter(nv.tag)
+                    adapter = TagChipAdapter(nv.details.tags)
                 }
 
             }
@@ -326,7 +301,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 currentVolumePos = 0,
                 currentChapterPos = 0,
                 allowDownload = viewModel.supportsChapterDownload(),
-                coverUrl = viewModel.novelInfo?.imgUrl
+                coverUrl = viewModel.novelInfo?.details?.coverUrl
             ).apply {
                 onDownloadRequested = { refs ->
                     viewModel.enqueueDownloads(refs)
@@ -380,7 +355,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
 
         binding.ivFNovelInfoContent.setOnClickListener {
             startActivity<PhotoViewActivity> {
-                putExtra("url", viewModel.novelInfo!!.imgUrl)
+                putExtra("url", viewModel.novelInfo!!.details.coverUrl)
             }
         }
     }
@@ -404,11 +379,6 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
             .show()
     }
 
-    private fun setRemoveNovelButton() {
-        binding.bFNovelInfoContentBookshelf.setIconResource(R.drawable.ic_baseline_favorite)
-        binding.bFNovelInfoContentBookshelf.text = getString(R.string.added_in_bookshelf)
-    }
-
     private fun setLocalFavoriteButton(isFavorite: Boolean) {
         if (isFavorite) {
             binding.bFNovelInfoContentBookshelf.setIconResource(R.drawable.ic_baseline_favorite)
@@ -419,8 +389,4 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
         }
     }
 
-    private fun setAddNovelButton() {
-        binding.bFNovelInfoContentBookshelf.setIconResource(R.drawable.ic_outline_favorite)
-        binding.bFNovelInfoContentBookshelf.text = getString(R.string.add_to_bookshelf)
-    }
 }

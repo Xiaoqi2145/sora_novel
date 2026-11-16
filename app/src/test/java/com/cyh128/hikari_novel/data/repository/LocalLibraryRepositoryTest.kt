@@ -1,6 +1,7 @@
 package com.cyh128.hikari_novel.data.repository
 
 import com.cyh128.hikari_novel.data.model.BookKey
+import com.cyh128.hikari_novel.data.model.BookDetails
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.source.local.database.bookshelf.LocalLibraryDao
@@ -68,16 +69,16 @@ class LocalLibraryRepositoryTest {
     }
 
     private fun info(source: NovelSource) = NovelInfo(
-        title = "Book",
-        author = "Author",
-        status = "连载",
-        finUpdate = "",
-        imgUrl = "https://example.test/cover.jpg",
-        introduce = "",
-        tag = emptyList(),
-        heat = "",
-        trending = "",
-        isAnimated = false,
+        details = BookDetails(
+            title = "Book",
+            author = "Author",
+            summaryHtml = "",
+            coverUrl = "https://example.test/cover.jpg",
+            status = "连载",
+            lastUpdated = "",
+            tags = emptyList(),
+            sourceUrl = ""
+        ),
         source = source
     )
 

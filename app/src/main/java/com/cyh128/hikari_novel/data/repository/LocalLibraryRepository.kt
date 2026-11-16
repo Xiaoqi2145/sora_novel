@@ -29,8 +29,8 @@ class LocalLibraryRepository @Inject constructor(
         dao.upsert(
             LocalLibraryEntity(
                 bookStorageId = book.storageId,
-                title = info.title,
-                coverUrl = info.imgUrl,
+                title = info.details.title,
+                coverUrl = info.details.coverUrl,
                 detailUrl = detailUrl,
                 addedAt = now
             )

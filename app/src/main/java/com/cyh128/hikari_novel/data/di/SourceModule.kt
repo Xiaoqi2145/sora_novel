@@ -13,6 +13,8 @@ import com.cyh128.hikari_novel.data.source.NovelSourceRegistry
 import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
 import com.cyh128.hikari_novel.data.source.SourceUrlResolver
 import com.cyh128.hikari_novel.data.source.remote.BiliSourceUrlResolver
+import com.cyh128.hikari_novel.data.source.remote.SiteClient
+import com.cyh128.hikari_novel.data.source.remote.SiteClientAdapter
 import com.cyh128.hikari_novel.data.source.Wenku8NovelProvider
 import dagger.Binds
 import dagger.Module
@@ -55,4 +57,8 @@ abstract class SourceModule {
     @Binds
     @IntoSet
     abstract fun bindBiliUrlResolver(resolver: BiliSourceUrlResolver): SourceUrlResolver
+
+    @Binds
+    @Singleton
+    abstract fun bindSiteClient(adapter: SiteClientAdapter): SiteClient
 }

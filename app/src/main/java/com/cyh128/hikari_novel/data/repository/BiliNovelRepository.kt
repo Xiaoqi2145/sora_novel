@@ -7,7 +7,7 @@ import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.Volume
 import com.cyh128.hikari_novel.data.source.remote.BiliHttpException
 import com.cyh128.hikari_novel.data.source.remote.BiliNovelParser
-import com.cyh128.hikari_novel.data.source.remote.Network
+import com.cyh128.hikari_novel.data.source.remote.SiteClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.TimeoutCancellationException
@@ -18,7 +18,7 @@ import javax.inject.Singleton
 
 @Singleton
 class BiliNovelRepository @Inject constructor(
-    private val network: Network
+    private val network: SiteClient
 ) {
     private val searchCache = linkedMapOf<String, CachedSearch>()
     private val catalogCache = linkedMapOf<String, CachedCatalog>()
@@ -26,9 +26,9 @@ class BiliNovelRepository @Inject constructor(
     suspend fun getNovelInfo(url: String): Result<NovelInfo> = request {
         val canonicalUrl = BiliNovelParser.canonicalNovelUrl(url)
         val html = retryGet(canonicalUrl, BiliNovelParser.DOMAIN)
-        BiliNovelParser.parseInfo(html, url).copy(
-            source = NovelSource.BILINOVEL,
-            sourceUrl = canonicalUrl
+        val info = BiliNovelParser.parseInfo(html, url)
+        info.copy(
+            details = info.details.copy(sourceUrl = canonicalUrl)
         )
     }
 

@@ -3,6 +3,8 @@ package com.cyh128.hikari_novel.util
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.Bookshelf
 import com.cyh128.hikari_novel.data.model.BookshelfNovelInfo
+import com.cyh128.hikari_novel.data.model.BookDetails
+import com.cyh128.hikari_novel.data.model.BookExtraMetadata
 import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.Chapter
 import com.cyh128.hikari_novel.data.model.Comment
@@ -239,17 +241,22 @@ object Wenku8Parser {
         }
 
         return NovelInfo(
-            title,
-            author,
-            status,
-            finUpdate,
-            imgUrl,
-            introduce,
-            tag.replaceRange(0, 7, "").split(" "),
-            ResourceUtil.getString(R.string.heat) + tempHeat.substring(5, 7),
-            trending,
-            isAnimated,
-            NovelSource.WENKU8
+            details = BookDetails(
+                title = title,
+                author = author,
+                summaryHtml = introduce,
+                coverUrl = imgUrl,
+                status = status,
+                lastUpdated = finUpdate,
+                tags = tag.replaceRange(0, 7, "").split(" "),
+                sourceUrl = ""
+            ),
+            extras = BookExtraMetadata(
+                heat = ResourceUtil.getString(R.string.heat) + tempHeat.substring(5, 7),
+                trending = trending,
+                isAnimated = isAnimated
+            ),
+            source = NovelSource.WENKU8
         )
     }
 

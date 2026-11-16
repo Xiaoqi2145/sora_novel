@@ -129,21 +129,6 @@ class NovelInfoViewModel @Inject constructor(
         }
     }
 
-    fun isInBookshelf() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val result = bookshelfRepository.getByAid(aid)
-            if (result == null) {
-                isInBookshelf = false
-                bid = null
-                sendEvent(Event.NotInBookshelfEvent,"event_novel_info_content_fragment")
-            } else {
-                isInBookshelf = true
-                bid = result.bid
-                sendEvent(Event.InBookshelfEvent,"event_novel_info_content_fragment")
-            }
-        }
-    }
-
     fun isLoggedIn(): Boolean = features.features(book).account?.isLoggedIn() == true
 
     fun loadNovelAndChapter() {
@@ -155,7 +140,7 @@ class NovelInfoViewModel @Inject constructor(
                 .onSuccess { success ->
                     novelInfo = success
                     latestInfo = success
-                    sourceUrl = success.sourceUrl
+                    sourceUrl = success.details.sourceUrl
                     sendEvent(
                         Event.NovelInfoLoadedEvent(success),
                         "event_novel_info_activity"
@@ -207,13 +192,12 @@ class NovelInfoViewModel @Inject constructor(
         val built = Novel(
             book = book,
             volume = volumes,
-            title = novelInfo?.title.orEmpty()
+            title = novelInfo?.details?.title.orEmpty()
         )
         novel = built
         catalog = built
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { addVisitHistory() }
-            isInBookshelf()
         }
         sendEvent(
             Event.NovelCatalogLoadedEvent(built),
@@ -226,11 +210,12 @@ class NovelInfoViewModel @Inject constructor(
     }
 
     private suspend fun addVisitHistory() { //添加浏览记录
+        val info = novelInfo ?: return
         visitHistoryRepository.add(
             VisitHistoryEntity(
                 aid = this.aid,
-                title = novelInfo!!.title,
-                img = novelInfo!!.imgUrl,
+                title = info.details.title,
+                img = info.details.coverUrl,
                 time = TimeUtil.getTimeToken()
             )
         )
@@ -264,8 +249,8 @@ class NovelInfoViewModel @Inject constructor(
             val info = novelInfo ?: return@launch
             readerRepository.enqueueDownloads(
                 refs,
-                info.title,
-                info.imgUrl,
+                info.details.title,
+                info.details.coverUrl,
                 novel.volume.sumOf { it.chapters.size }
             )
         }

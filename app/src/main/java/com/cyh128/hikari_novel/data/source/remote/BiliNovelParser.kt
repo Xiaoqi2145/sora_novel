@@ -1,6 +1,7 @@
 package com.cyh128.hikari_novel.data.source.remote
 
 import com.cyh128.hikari_novel.data.model.Chapter
+import com.cyh128.hikari_novel.data.model.BookDetails
 import com.cyh128.hikari_novel.data.model.ChapterContentResponse
 import com.cyh128.hikari_novel.data.model.BookKey
 import com.cyh128.hikari_novel.data.model.NovelCover
@@ -90,16 +91,19 @@ object BiliNovelParser {
         val heat = meta.firstOrNull { it.contains("人收藏") || it.contains("万字") }
             ?.substringBefore("万字")?.trim().orEmpty()
         return NovelInfo(
-            title = title,
-            author = author,
-            status = status,
-            finUpdate = listOf(lastUpdate, latestChapter).filter { it.isNotBlank() }.joinToString(" · "),
-            imgUrl = cover,
-            introduce = description,
-            tag = tags,
+            details = BookDetails(
+                title = title,
+                author = author,
+                summaryHtml = description,
+                coverUrl = cover,
+                status = status,
+                lastUpdated = listOf(lastUpdate, latestChapter)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · "),
+                tags = tags,
+                sourceUrl = canonicalNovelUrl(requestedUrl)
+            ),
             source = NovelSource.BILINOVEL,
-            sourceUrl = canonicalNovelUrl(requestedUrl),
-            descriptionHtml = description
         )
     }
 

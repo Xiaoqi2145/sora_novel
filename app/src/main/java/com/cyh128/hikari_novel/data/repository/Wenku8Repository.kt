@@ -22,7 +22,7 @@ import com.cyh128.hikari_novel.data.source.local.mmkv.AppConfig
 import com.cyh128.hikari_novel.data.source.local.mmkv.LoginInfo
 import com.cyh128.hikari_novel.data.source.AccountContextStore
 import com.cyh128.hikari_novel.data.model.NovelSource
-import com.cyh128.hikari_novel.data.source.remote.Network
+import com.cyh128.hikari_novel.data.source.remote.SiteClient
 import com.cyh128.hikari_novel.util.HttpCodeParser
 import com.cyh128.hikari_novel.util.ResourceUtil
 import com.cyh128.hikari_novel.util.Wenku8Parser
@@ -37,7 +37,7 @@ import javax.inject.Singleton
 @Singleton
 class Wenku8Repository @Inject constructor(
     private val appConfig: AppConfig,
-    private val network: Network,
+    private val network: SiteClient,
     private val loginInfo: LoginInfo,
     private val accountContexts: AccountContextStore
 ) : BookshelfRemote {
