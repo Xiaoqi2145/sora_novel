@@ -18,14 +18,15 @@ package com.cyh128.hikari_novel.data.source.remote
  *    | Chrome mobile / desktop UA      | 403    |
  *    | `curl/8.0`                      | 403    |
  *
- * 2. `Accept-Encoding`. Cloudflare's old policy rejected `gzip`, while the
- *    browser negotiates Brotli/deflate successfully today:
+ * 2. `Accept-Encoding`. Cloudflare challenges a request that offers only
+ *    `gzip`. This client has no Brotli decoder, so `identity` is the only safe
+ *    explicit value:
  *
- *    | Accept-Encoding        | result |
- *    | ---------------------- | ------ |
- *    | (absent)               | 200    |
- *    | `gzip`                 | 403    |
- *    | `br` / `deflate`       | 200    |
+ *    | Accept-Encoding | result               |
+ *    | --------------- | -------------------- |
+ *    | `gzip`          | 403 + CF challenge   |
+ *    | `br, gzip`      | 200 + Brotli, unreadable here |
+ *    | `identity`      | 200                  |
  *
  *    This is why `curl` (which sends no such header by default) reached the site
  *    while the app did not, on the same device, host and User-Agent. The browser
@@ -45,7 +46,17 @@ object Wenku8Headers {
     const val USER_AGENT =
         "Dalvik/2.1.0 (Linux; U; Android 15; 23114RD76B Build/AQ3A.240912.001)"
 
-    /** Fallback encoding if the edge temporarily rejects compression. */
+    /**
+     * The encoding sent explicitly to the wenku8 web host.
+     *
+     * This client has no Brotli decoder, so it must not advertise `br`. A lone
+     * `gzip` is challenged by the edge and OkHttp's transparent gzip handling
+     * would be lost if the header were declared manually. `identity` is the
+     * value measured to return 200 reliably on the device.
+     */
+    const val ACCEPT_ENCODING = "identity"
+
+    /** The only safe explicit encoding for this client. */
     const val FALLBACK_ACCEPT_ENCODING = "identity"
 
     /**
@@ -69,4 +80,18 @@ object Wenku8Headers {
 
     fun usesFallbackEncoding(acceptEncoding: String?): Boolean =
         acceptEncoding == FALLBACK_ACCEPT_ENCODING
+
+    /**
+     * True for a response that is Cloudflare's challenge page rather than the
+     * requested document.
+     *
+     * A challenge is not an ordinary business error: the body is an HTML
+     * interstitial in an unknown encoding, so parsing it only produces a
+     * misleading empty result. Callers need to retry with the known-good
+     * headers before they ever see the response.
+     */
+    fun isChallenge(code: Int, cfMitigated: String?, contentType: String?): Boolean =
+        code == 403 &&
+            (cfMitigated?.equals("challenge", ignoreCase = true) == true ||
+                contentType?.contains("text/html", ignoreCase = true) == true)
 }

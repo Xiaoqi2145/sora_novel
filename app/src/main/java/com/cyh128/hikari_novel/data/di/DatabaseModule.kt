@@ -97,7 +97,7 @@ object DatabaseModule {
             context,
             BookshelfDatabase::class.java,
             "bookshelf"  //名称不要修改，否则数据会丢失
-        ).build()
+        ).addMigrations(BookshelfDatabaseMigrations.BOOKSHELF_1_2).build()
     }
 
     @Provides

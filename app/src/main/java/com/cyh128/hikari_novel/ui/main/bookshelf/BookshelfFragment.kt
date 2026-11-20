@@ -190,10 +190,9 @@ class BookshelfFragment : BaseFragment<FragmentBookshelfBinding>() {
         binding.tbFBookshelfSelection.visibility = if (value) View.VISIBLE else View.INVISIBLE
         binding.tbFBookshelf.visibility = if (!value) View.VISIBLE else View.INVISIBLE
         binding.vpFBookshelf.isUserInputEnabled = !value
+        // TabLayout 的首个子视图不保证是 ViewGroup，直接强转会崩溃。
         for (i in 0 until binding.tlFBookshelf.tabCount) {
-            val tabStrip = binding.tlFBookshelf.getChildAt(0) as ViewGroup
-            val tabView = tabStrip.getChildAt(i)
-            tabView.isEnabled = !value
+            binding.tlFBookshelf.getTabAt(i)?.view?.isEnabled = !value
         }
     }
 }

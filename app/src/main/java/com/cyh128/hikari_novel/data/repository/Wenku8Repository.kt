@@ -27,6 +27,7 @@ import com.cyh128.hikari_novel.util.HttpCodeParser
 import com.cyh128.hikari_novel.util.ResourceUtil
 import com.cyh128.hikari_novel.util.Wenku8Parser
 import com.cyh128.hikari_novel.util.urlEncode
+import org.jsoup.HttpStatusException
 import rxhttp.awaitResult
 import rxhttp.wrapper.entity.KeyValuePair
 import java.nio.charset.Charset
@@ -209,39 +210,21 @@ class Wenku8Repository @Inject constructor(
         throw RuntimeException()
     }
 
-    //获取章节
-    suspend fun getChapter(url: String): Result<List<Volume>> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                // `url` already carries a query (`reader.php?aid=...`), so the
-                // charset has to be appended with `&`. Using `?` produced
-                // `reader.php?aid=1?charset=big5`, which the site parses as a
-                // single `aid` value of `1?charset=big5` and then answers with
-                // the wrong page rather than a clean error.
-                requestUrl = "$url&charset=big5"
-                charset = "BIG5-HKSCS"
+    suspend fun getCatalog(aid: String): Result<List<Volume>> {
+        val bookId = aid.toLongOrNull()?.takeIf { it > 0 && it.toString() == aid }
+            ?: return Result.failure(IllegalArgumentException("Invalid Wenku8 book ID"))
+        // This is the public catalog linked from the site's book detail page.
+        val requestUrl = "https://${getWenku8Node()}/novel/${bookId / 1000}/$bookId/index.htm"
+        return network.get(requestUrl, "").awaitResult {}.mapCatching { response ->
+            if (response.code() != 200) {
+                throw HttpStatusException("Wenku8 catalog", response.code(), requestUrl)
             }
-
-            else -> {
-                requestUrl = "$url&charset=gbk"
-                charset = "GBK"
-            }
+            val body = checkNotNull(response.body()) { "Wenku8 catalog response has no body" }
+            val charset = body.contentType()?.charset()?.name()
+            val volumes = body.byteStream().use { Wenku8Parser.parseStaticCatalog(it, charset) }
+            check(volumes.isNotEmpty()) { "Wenku8 catalog has no recognizable chapters" }
+            volumes
         }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.getChapter(html)
-                    return Result.success(result)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
     }
 
     //加入书库

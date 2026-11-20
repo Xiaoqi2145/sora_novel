@@ -25,6 +25,7 @@ import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.jsoup.select.Elements
+import java.io.InputStream
 
 object Wenku8Parser {
     fun isInFiveSecond(html: String): Boolean {
@@ -260,51 +261,28 @@ object Wenku8Parser {
         )
     }
 
-    fun getChapter(html: String): List<Volume> { //获取小说所有章节信息
-        val vcsslist: MutableList<Volume> = mutableListOf()
+    private val staticChapterLink = Regex("""(?:\./)?([0-9]+)\.htm""")
 
-        val document2 = Jsoup.parse(html)
-        val c1 = document2.getElementsByTag("td")
-
-        var tempVcss = Volume.empty()
-        var tempCcssList: MutableList<Chapter> = mutableListOf()
-        var isFirst = true //防止添加空数据
-        for (a in c1) {
-            var vcssTitle: String
-            var ccssTitle: String
-            var ccssHtml: String
-            try { //测试<td>是不是卷名(vcss)
-                vcssTitle = a.selectFirst("td[class=vcss]")!!.text()
-
-                if (!isFirst) {
-                    tempVcss.chapters = tempCcssList
-                    vcsslist.add(tempVcss)
-                    tempVcss = Volume.empty() //清除先前的数据
-                    tempCcssList = mutableListOf() //清除先前的数据
-                } else isFirst = false
-
-                tempVcss.volumeTitle = vcssTitle //添加卷名
-            } catch (e: NullPointerException) { //如果该<td>的内容不是卷名(vcss)，而是章节名(ccss)，就会报空指针异常，那么该<td>就是章节名
-                val a1 = a.getElementsByClass("ccss")
-                for (a2 in a1) {
-                    ccssTitle = a2.select("a").text()
-                    ccssHtml = a2.select("a").attr("href")
-                    if (ccssTitle.trim { it <= ' ' }.isEmpty()) continue //防止爬取到空数据
-                    tempCcssList.add(
-                        Chapter(
-                            ccssTitle,
-                            ccssHtml,
-                            ccssHtml.substringAfter("&cid=")
-                        )
-                    )
-                }
+    fun parseStaticCatalog(html: InputStream, charset: String?): List<Volume> {
+        val document = Jsoup.parse(html, charset, "")
+        val volumes = mutableListOf<Volume>()
+        var title = ""
+        var chapters = mutableListOf<Chapter>()
+        for (cell in document.select("td.vcss, td.ccss")) {
+            if (cell.hasClass("vcss")) {
+                if (chapters.isNotEmpty()) volumes.add(Volume(title, chapters))
+                title = cell.text()
+                chapters = mutableListOf()
+                continue
             }
+            val link = cell.selectFirst("a[href]") ?: continue
+            val href = link.attr("href").trim()
+            val cid = staticChapterLink.matchEntire(href)?.groupValues?.get(1) ?: continue
+            val chapterTitle = link.text().takeIf { it.isNotBlank() } ?: continue
+            chapters.add(Chapter(chapterTitle, href, cid))
         }
-        //添加最后一次for循环没有添加的tempCcssList
-        tempVcss.chapters = tempCcssList
-        vcsslist.add(tempVcss)
-
-        return vcsslist
+        if (chapters.isNotEmpty()) volumes.add(Volume(title, chapters))
+        return volumes
     }
 
     //添加小说到书架

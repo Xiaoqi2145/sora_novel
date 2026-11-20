@@ -69,9 +69,7 @@ class Wenku8NovelProvider @Inject constructor(
 
     override suspend fun getCatalog(book: BookKey): Result<List<Volume>> {
         requireSource(book)
-        return repository.getChapter(
-            "https://${repository.getWenku8Node()}/modules/article/reader.php?aid=${book.remoteId}"
-        ).normalizeSourceFailure()
+        return repository.getCatalog(book.remoteId).normalizeSourceFailure()
     }
 
     override suspend fun getChapter(ref: ChapterRef): Result<ChapterContentResponse> {
