@@ -13,7 +13,7 @@ import com.cyh128.hikari_novel.data.source.remote.Wenku8CallLogger
 import com.cyh128.hikari_novel.data.source.remote.Wenku8Headers
 import com.cyh128.hikari_novel.data.source.remote.Wenku8RetryInterceptor
 import com.cyh128.hikari_novel.data.source.remote.Wenku8Timeouts
-import com.cyh128.hikari_novel.data.source.remote.Wenku8WebUrls
+import com.cyh128.hikari_novel.data.source.remote.Wenku8WebHeadersInterceptor
 import com.cyh128.hikari_novel.ui.other.CrashActivity
 import com.cyh128.hikari_novel.util.LanguageHelper
 import com.cyh128.hikari_novel.util.ThemeHelper
@@ -106,61 +106,6 @@ class HikariApp : Application() {
         CrashConfig.Builder.create()
             .errorActivity(CrashActivity::class.java)
             .apply()
-    }
-
-    /**
-     * Makes requests to the wenku8 web host look like the official app's, and
-     * applies the URL fixes that host needs.
-     *
-     * Four things have to match, all measured against `https://www.wenku8.net`
-     * with the app's own Dalvik User-Agent:
-     *
-     *  - `User-Agent`: the site serves the official app's Dalvik identity and
-     *    answers Cloudflare's challenge to everything else (Chrome, WebView,
-     *    `curl`).
-     *  - `Accept-Encoding`: Cloudflare answers `403` to any request carrying
-     *    `Accept-Encoding: gzip`, and OkHttp adds exactly that header on its own
-     *    for every request. Dropping it to `identity` returns `200`; putting
-     *    `gzip` back returns `403`, repeatably. This is why `curl` (which sends
-     *    no such header) reached the site while the app did not, on the same
-     *    device, host and User-Agent.
-     *  - The literal `charset` query parameter is itself blocked: the detail page
-     *    and bookshelf requests carried `&charset=gbk` and came back as the WAF
-     *    page, which is why those screens reported a network error while the home
-     *    page worked. See [Wenku8WebUrls.hideCharsetParamName].
-     *  - `reader.php` needs a same-host `Referer` or it is challenged; one is
-     *    filled in as a default. See [Wenku8WebUrls.refererFor].
-     *
-     * The encoding, charset and Referer rules are scoped to the two wenku8 web
-     * hosts. The image CDN and the app API are not gated this way, so they keep
-     * whatever encoding they negotiate. The User-Agent fallback applies to every
-     * request, because the login checkcode is fetched by Glide through this same
-     * client and would otherwise go out with OkHttp's default identity.
-     */
-    private class Wenku8WebHeadersInterceptor : Interceptor {
-        override fun intercept(chain: Interceptor.Chain): Response {
-            val request = chain.request()
-            val builder = request.newBuilder()
-
-            if (request.header("User-Agent") == null) {
-                builder.header("User-Agent", Wenku8Headers.USER_AGENT)
-            }
-            if (Wenku8Headers.isWebHost(request.url.host)) {
-                if (request.header("Referer") == null) {
-                    builder.header("Referer", Wenku8WebUrls.refererFor(request.url.host))
-                }
-                // Only touch the URL when there is a query to rewrite: setting an
-                // empty encoded query would append a bare trailing `?`.
-                val query = request.url.encodedQuery
-                if (query != null) {
-                    val fixed = request.url.newBuilder()
-                        .encodedQuery(Wenku8WebUrls.hideCharsetParamName(query))
-                        .build()
-                    builder.url(fixed)
-                }
-            }
-            return chain.proceed(builder.build())
-        }
     }
 
     inner class CookieInterceptor: Interceptor {

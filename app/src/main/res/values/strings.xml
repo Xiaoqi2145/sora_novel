@@ -365,6 +365,8 @@
     <string name="search_bookshelf">搜索书架</string>
     <string name="edit_bookshelf">编辑书架</string>
     <string name="user_bookshelf_no_content">TA没有收藏任何小说哦</string>
+    <string name="source_access_denied">站点拒绝了本次请求（403），请稍后重试。</string>
+    <string name="source_unexpected_page">站点返回了无法识别的页面，请稍后重试。</string>
     <string name="network_error_msg">加载失败，请检查网络环境，并确认wenku8是否能正常访问</string>
     <string name="list_view_type">列表显示模式</string>
     <string name="single_column">单列</string>

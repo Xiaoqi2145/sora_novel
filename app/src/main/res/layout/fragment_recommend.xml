@@ -19,131 +19,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
-        <LinearLayout
+        <TextView
+          android:id="@+id/tv_f_recommend_status"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="vertical"
-          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
-          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
-          <TextView
-            android:id="@+id/tv_f_recommend_title_1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/gi_space_sm"
-            android:paddingBottom="@dimen/gi_space_sm"
-            android:paddingLeft="@dimen/gi_space_xs"
-            android:paddingRight="@dimen/gi_space_xs"
-            android:textStyle="bold"
-            tools:text="block1"
-            style="@style/TextAppearance.GalIsland.SheetTitle" />
-          <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_f_recommend_block_1"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fadingEdgeLength="@dimen/gi_fade_edge_section"
-            android:nestedScrollingEnabled="false"
-            android:requiresFadingEdge="horizontal" />
-        </LinearLayout>
+          android:gravity="center"
+          android:padding="@dimen/gi_space_md"
+          android:visibility="gone"
+          tools:text="加载失败" />
         <LinearLayout
+          android:id="@+id/ll_f_recommend_sections"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="vertical"
-          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
-          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
-          <TextView
-            android:id="@+id/tv_f_recommend_title_2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/gi_space_sm"
-            android:paddingBottom="@dimen/gi_space_sm"
-            android:paddingLeft="@dimen/gi_space_xs"
-            android:paddingRight="@dimen/gi_space_xs"
-            android:textStyle="bold"
-            tools:text="block2"
-            style="@style/TextAppearance.GalIsland.SheetTitle" />
-          <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_f_recommend_block_2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fadingEdgeLength="@dimen/gi_fade_edge_section"
-            android:nestedScrollingEnabled="false"
-            android:requiresFadingEdge="horizontal" />
-        </LinearLayout>
-        <LinearLayout
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:orientation="vertical"
-          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
-          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
-          <TextView
-            android:id="@+id/tv_f_recommend_title_3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/gi_space_sm"
-            android:paddingBottom="@dimen/gi_space_sm"
-            android:paddingLeft="@dimen/gi_space_xs"
-            android:paddingRight="@dimen/gi_space_xs"
-            android:textStyle="bold"
-            tools:text="block3"
-            style="@style/TextAppearance.GalIsland.SheetTitle" />
-          <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_f_recommend_block_3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fadingEdgeLength="@dimen/gi_fade_edge_section"
-            android:nestedScrollingEnabled="false"
-            android:requiresFadingEdge="horizontal" />
-        </LinearLayout>
-        <LinearLayout
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:orientation="vertical"
-          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
-          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
-          <TextView
-            android:id="@+id/tv_f_recommend_title_4"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/gi_space_sm"
-            android:paddingBottom="@dimen/gi_space_sm"
-            android:paddingLeft="@dimen/gi_space_xs"
-            android:paddingRight="@dimen/gi_space_xs"
-            android:textStyle="bold"
-            tools:text="block4"
-            style="@style/TextAppearance.GalIsland.SheetTitle" />
-          <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_f_recommend_block_4"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fadingEdgeLength="@dimen/gi_fade_edge_section"
-            android:nestedScrollingEnabled="false"
-            android:requiresFadingEdge="horizontal" />
-        </LinearLayout>
-        <LinearLayout
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:orientation="vertical"
-          android:paddingLeft="@dimen/galisland_novel_grid_page_inset"
-          android:paddingRight="@dimen/galisland_novel_grid_page_inset">
-          <TextView
-            android:id="@+id/tv_f_recommend_title_5"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="@dimen/gi_space_sm"
-            android:paddingBottom="@dimen/gi_space_sm"
-            android:paddingLeft="@dimen/gi_space_xs"
-            android:paddingRight="@dimen/gi_space_xs"
-            android:textStyle="bold"
-            tools:text="block5"
-            style="@style/TextAppearance.GalIsland.SheetTitle" />
-          <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_f_recommend_block_5"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fadingEdgeLength="@dimen/gi_fade_edge_section"
-            android:nestedScrollingEnabled="false"
-            android:requiresFadingEdge="horizontal" />
-        </LinearLayout>
+          android:orientation="vertical" />
       </LinearLayout>
     </androidx.core.widget.NestedScrollView>
   </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

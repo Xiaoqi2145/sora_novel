@@ -56,9 +56,6 @@ object Wenku8Headers {
      */
     const val ACCEPT_ENCODING = "identity"
 
-    /** The only safe explicit encoding for this client. */
-    const val FALLBACK_ACCEPT_ENCODING = "identity"
-
     /**
      * True for the two interchangeable web hosts.
      *
@@ -77,21 +74,4 @@ object Wenku8Headers {
 
     /** Hosts allowed to follow the site's HTTP login redirect. */
     fun allowsCleartextRedirect(host: String): Boolean = isWebHost(host)
-
-    fun usesFallbackEncoding(acceptEncoding: String?): Boolean =
-        acceptEncoding == FALLBACK_ACCEPT_ENCODING
-
-    /**
-     * True for a response that is Cloudflare's challenge page rather than the
-     * requested document.
-     *
-     * A challenge is not an ordinary business error: the body is an HTML
-     * interstitial in an unknown encoding, so parsing it only produces a
-     * misleading empty result. Callers need to retry with the known-good
-     * headers before they ever see the response.
-     */
-    fun isChallenge(code: Int, cfMitigated: String?, contentType: String?): Boolean =
-        code == 403 &&
-            (cfMitigated?.equals("challenge", ignoreCase = true) == true ||
-                contentType?.contains("text/html", ignoreCase = true) == true)
 }

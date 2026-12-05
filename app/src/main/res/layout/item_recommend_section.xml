@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/galisland_novel_grid_page_inset"
+  android:paddingEnd="@dimen/galisland_novel_grid_page_inset">
+  <TextView
+    android:id="@+id/tv_i_recommend_title"
+    style="@style/TextAppearance.GalIsland.SheetTitle"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:paddingTop="@dimen/gi_space_sm"
+    android:paddingBottom="@dimen/gi_space_sm"
+    android:paddingStart="@dimen/gi_space_xs"
+    android:paddingEnd="@dimen/gi_space_xs"
+    android:textStyle="bold"
+    tools:text="推荐" />
+  <androidx.recyclerview.widget.RecyclerView
+    android:id="@+id/rv_i_recommend_block"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fadingEdgeLength="@dimen/gi_fade_edge_section"
+    android:nestedScrollingEnabled="false"
+    android:requiresFadingEdge="horizontal" />
+</LinearLayout>

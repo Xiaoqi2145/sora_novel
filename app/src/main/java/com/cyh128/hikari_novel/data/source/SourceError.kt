@@ -75,6 +75,7 @@ fun Throwable.toSourceException(): SourceException {
     if (this is HttpStatusException) {
         return SourceException(
             kind = when {
+                statusCode == 401 -> SourceErrorKind.LOGIN_REQUIRED
                 statusCode == 403 -> SourceErrorKind.ACCESS_DENIED
                 statusCode == 404 -> SourceErrorKind.NOT_FOUND
                 statusCode == 429 -> SourceErrorKind.RATE_LIMITED
@@ -98,13 +99,14 @@ fun Throwable.toUserMessage(): String? =
     (this as? SourceException)?.kind?.let { kind ->
         when (kind) {
             SourceErrorKind.UNSUPPORTED -> ResourceUtil.getString(R.string.feature_unsupported)
-            SourceErrorKind.LOGIN_REQUIRED -> ResourceUtil.getString(R.string.login_required)
-            SourceErrorKind.ACCESS_DENIED -> ResourceUtil.getString(R.string.http_code_403)
+            SourceErrorKind.LOGIN_REQUIRED -> ResourceUtil.getString(R.string.login_required_action)
+            SourceErrorKind.ACCESS_DENIED -> ResourceUtil.getString(R.string.source_access_denied)
             SourceErrorKind.RATE_LIMITED -> ResourceUtil.getString(R.string.http_code_429)
             SourceErrorKind.TIMEOUT -> message
                 ?: ResourceUtil.getString(R.string.network_error_msg)
+            SourceErrorKind.PARSE_FAILED -> message
+                ?: ResourceUtil.getString(R.string.source_unexpected_page)
             SourceErrorKind.NOT_FOUND,
-            SourceErrorKind.PARSE_FAILED,
             SourceErrorKind.NETWORK_FAILED -> message
         }
     } ?: message

@@ -328,6 +328,8 @@
     <string name="search_bookshelf">搜索書架</string>
     <string name="edit_bookshelf">編輯書架</string>
     <string name="user_bookshelf_no_content">TA沒有收藏任何小說哦</string>
+    <string name="source_access_denied">網站拒絕了本次請求（403），請稍後重試。</string>
+    <string name="source_unexpected_page">網站傳回了無法辨識的頁面，請稍後重試。</string>
     <string name="network_error_msg">"加載失敗，請檢查網絡環境，並確認wenku8是否能正常訪問 "</string>
     <string name="list_view_type">列表顯示模式</string>
     <string name="single_column">單列</string>

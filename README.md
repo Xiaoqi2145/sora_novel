@@ -53,15 +53,15 @@
 | 规则 | 当前处理 |
 | --- | --- |
 | 请求身份 | 使用站点放行的官方 App 请求特征 |
-| 压缩协商 | 对 Web 节点用 `br, gzip` 避开单独 `gzip` 质询，显式解码 gzip，并在挑战或 Brotli 响应时回退 `identity` |
+| 压缩协商 | 对 Web 节点声明 `identity`，兼容 gzip 响应，并明确报告不支持的压缩格式 |
 | 查询串 | 对 `charset` 参数做大小写敏感规避，服务端仍按原编码返回 |
 | 阅读页 Referer | 为 `reader.php` 补同站根 `Referer` |
-| 质询与等待 | 识别 Cloudflare 质询响应并用放行头/备用节点重试，同时统一超时边界 |
+| 错误识别 | 首页、搜索和发现页区分登录跳转、服务端拒绝、限流和异常页面；不重试站点明确拒绝的请求 |
 
 对应实现集中在
 [`Wenku8Headers`](./app/src/main/java/com/cyh128/hikari_novel/data/source/remote/Wenku8Headers.kt)、
 [`Wenku8WebUrls`](./app/src/main/java/com/cyh128/hikari_novel/data/source/remote/Wenku8WebUrls.kt)
-与 `HikariApp.Wenku8WebHeadersInterceptor`。
+与 `Wenku8WebHeadersInterceptor`。
 
 ### 哔哩轻小说
 

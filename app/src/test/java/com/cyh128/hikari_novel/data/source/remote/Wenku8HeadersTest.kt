@@ -16,51 +16,6 @@ class Wenku8HeadersTest {
     }
 
     @Test
-    fun compressionFallbackIsExplicit() {
-        assertFalse(Wenku8Headers.usesFallbackEncoding(null))
-        assertTrue(Wenku8Headers.usesFallbackEncoding(Wenku8Headers.ACCEPT_ENCODING))
-        assertTrue(Wenku8Headers.usesFallbackEncoding(Wenku8Headers.FALLBACK_ACCEPT_ENCODING))
-    }
-
-    @Test
-    fun normalNegotiationAvoidsTheLoneGzipChallenge() {
-        assertEquals("identity", Wenku8Headers.ACCEPT_ENCODING)
-        assertFalse(Wenku8Headers.usesFallbackEncoding("gzip"))
-    }
-
-    @Test
-    fun cloudflareChallengeIsRecognisedBeforeParsing() {
-        assertTrue(
-            Wenku8Headers.isChallenge(
-                403,
-                "challenge",
-                "text/html; charset=UTF-8"
-            )
-        )
-        assertTrue(
-            Wenku8Headers.isChallenge(
-                403,
-                null,
-                "text/html; charset=UTF-8"
-            )
-        )
-        assertFalse(
-            Wenku8Headers.isChallenge(
-                403,
-                "captcha",
-                "text/plain"
-            )
-        )
-        assertFalse(
-            Wenku8Headers.isChallenge(
-                200,
-                "challenge",
-                "text/html"
-            )
-        )
-    }
-
-    @Test
     fun webHostsCanFailOverToEachOther() {
         assertEquals("www.wenku8.cc", Wenku8Headers.otherWebHost("www.wenku8.net"))
         assertEquals("www.wenku8.net", Wenku8Headers.otherWebHost("www.wenku8.cc"))

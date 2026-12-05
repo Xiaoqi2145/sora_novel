@@ -21,12 +21,16 @@ import com.cyh128.hikari_novel.data.model.Volume
 import com.cyh128.hikari_novel.data.source.local.mmkv.AppConfig
 import com.cyh128.hikari_novel.data.source.local.mmkv.LoginInfo
 import com.cyh128.hikari_novel.data.source.AccountContextStore
+import com.cyh128.hikari_novel.data.source.SourceErrorKind
+import com.cyh128.hikari_novel.data.source.SourceException
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.source.remote.SiteClient
+import com.cyh128.hikari_novel.data.source.remote.Wenku8WebPage
 import com.cyh128.hikari_novel.util.HttpCodeParser
 import com.cyh128.hikari_novel.util.ResourceUtil
 import com.cyh128.hikari_novel.util.Wenku8Parser
 import com.cyh128.hikari_novel.util.urlEncode
+import kotlinx.coroutines.CancellationException
 import org.jsoup.HttpStatusException
 import rxhttp.awaitResult
 import rxhttp.wrapper.entity.KeyValuePair
@@ -115,100 +119,20 @@ class Wenku8Repository @Inject constructor(
     }
 
     //根据排名获取小说列表
-    suspend fun getNovelByRanking(ranking: String, index: Int): Result<NovelCoverResponse> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/toplist.php?sort=$ranking&page=$index&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/toplist.php?sort=$ranking&page=$index&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val list = Wenku8Parser.parseToList(html, getWenku8Node())
-                    val maxNum = Wenku8Parser.getMaxNum(html)
-                    return Result.success(NovelCoverResponse(maxNum, list))
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun getNovelByRanking(ranking: String, index: Int): Result<NovelCoverResponse> =
+        getNovelList("/modules/article/toplist.php?sort=$ranking&page=$index")
 
     //根据分类获取小说列表
     suspend fun getNovelByCategory(
         category: String,
         sort: String,
         index: Int
-    ): Result<NovelCoverResponse> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/tags.php?t=$category&v=$sort&page=$index&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/tags.php?t=$category&v=$sort&page=$index&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val list = Wenku8Parser.parseToList(html, getWenku8Node())
-                    val maxNum = Wenku8Parser.getMaxNum(html)
-                    return Result.success(NovelCoverResponse(maxNum, list))
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    ): Result<NovelCoverResponse> =
+        getNovelList("/modules/article/tags.php?t=$category&v=$sort&page=$index")
 
     //获取小说信息
-    suspend fun getNovelInfo(url: String): Result<NovelInfo> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "$url&charset=big5"
-                charset = "BIG5-HKSCS" //不能使用普通的big5编码，不然无法显示日文
-            }
-
-            else -> {
-                requestUrl = "$url&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.getNovelInfo(html)
-                    return Result.success(result)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun getNovelInfo(url: String): Result<NovelInfo> =
+        getWebPage(url) { Wenku8Parser.getNovelInfo(it.html) }
 
     suspend fun getCatalog(aid: String): Result<List<Volume>> {
         val bookId = aid.toLongOrNull()?.takeIf { it > 0 && it.toString() == aid }
@@ -425,36 +349,9 @@ class Wenku8Repository @Inject constructor(
         throw RuntimeException()
     }
 
-    suspend fun getRecommend(): Result<List<HomeBlock>> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/index.php?charset=big5"
-                charset = "BIG5-HKSCS"
-            }
+    suspend fun getRecommend(): Result<List<HomeBlock>> =
+        getWebPage(webUrl("/index.php")) { Wenku8Parser.getRecommend(it.html) }
 
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/index.php?charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.getRecommend(html)
-                    return Result.success(result)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
-
-    //为小说投票
     suspend fun novelVote(aid: String): Result<String> {
         val requestUrl: String?
         val charset: String?
@@ -485,83 +382,19 @@ class Wenku8Repository @Inject constructor(
     }
 
     //根据标题搜索小说
-    suspend fun searchNovelByTitle(title: String, index: Int): Result<NovelCoverResponse> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/search.php?searchtype=articlename&searchkey=$title&page=$index&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/search.php?searchtype=articlename&searchkey=$title&page=$index&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    if (Wenku8Parser.isInFiveSecond(html)) {
-                        return Result.failure(InFiveSecondException())
-                    }
-                    val isOnlyOne = Wenku8Parser.isSearchResultOnlyOne(html, getWenku8Node())
-                    if (isOnlyOne != null) {
-                        return Result.success(NovelCoverResponse(1, listOf(isOnlyOne)))
-                    }
-                    val result = Wenku8Parser.parseToList(html, getWenku8Node())
-                    return Result.success(NovelCoverResponse(Wenku8Parser.getMaxNum(html), result))
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun searchNovelByTitle(title: String, index: Int): Result<NovelCoverResponse> =
+        searchNovels("articlename", title, index)
 
     //根据作者搜索小说
-    suspend fun searchNovelByAuthor(author: String, index: Int): Result<NovelCoverResponse> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/search.php?searchtype=author&searchkey=$author&page=$index&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
+    suspend fun searchNovelByAuthor(author: String, index: Int): Result<NovelCoverResponse> =
+        searchNovels("author", author, index)
 
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/search.php?searchtype=author&searchkey=$author&page=$index&charset=gbk"
-                charset = "GBK"
-            }
+    private suspend fun searchNovels(field: String, encodedKeyword: String, index: Int) =
+        getWebPage(webUrl("/modules/article/search.php?searchtype=$field&searchkey=$encodedKeyword&page=$index")) { page ->
+            if (Wenku8Parser.isInFiveSecond(page.html)) throw InFiveSecondException()
+            val onlyResult = Wenku8Parser.isSearchResultOnlyOne(page.html, page.host)
+            if (onlyResult != null) NovelCoverResponse(1, listOf(onlyResult)) else parseNovelList(page)
         }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    if (Wenku8Parser.isInFiveSecond(html)) {
-                        return Result.failure(InFiveSecondException())
-                    }
-                    val isOnlyOne = Wenku8Parser.isSearchResultOnlyOne(html, getWenku8Node())
-                    if (isOnlyOne != null) {
-                        return Result.success(
-                            NovelCoverResponse(
-                                Wenku8Parser.getMaxNum(html),
-                                listOf(isOnlyOne)
-                            )
-                        )
-                    }
-                    val result = Wenku8Parser.parseToList(html, getWenku8Node())
-                    return Result.success(NovelCoverResponse(Wenku8Parser.getMaxNum(html), result))
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
 
     //获取用户信息
     suspend fun getUserInfo(): Result<UserInfo> {
@@ -594,66 +427,46 @@ class Wenku8Repository @Inject constructor(
     }
 
     //获取已完结小说的列表
-    suspend fun getCompletionNovel(index: Int): Result<NovelCoverResponse> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/articlelist.php?fullflag=1&page=$index&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
+    suspend fun getCompletionNovel(index: Int): Result<NovelCoverResponse> =
+        getNovelList("/modules/article/articlelist.php?fullflag=1&page=$index")
 
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/articlelist.php?fullflag=1&page=$index&charset=gbk"
-                charset = "GBK"
+    suspend fun isOnline(): Result<Boolean> =
+        getWebPage(webUrl("/index.php")) { page ->
+            // Only a recognizable signed-in page confirms the stored session.
+            check(Wenku8Parser.isIndexPage(page.html))
+            true
+        }.recoverCatching { error ->
+            // A blocked login redirect does not confirm that the session expired.
+            if (error is SourceException && error.kind == SourceErrorKind.LOGIN_REQUIRED &&
+                error.httpStatus == null
+            ) false else throw error
+        }
+
+    private suspend fun getNovelList(path: String): Result<NovelCoverResponse> =
+        getWebPage(webUrl(path), ::parseNovelList)
+
+    private fun parseNovelList(page: Wenku8WebPage) = NovelCoverResponse(
+        Wenku8Parser.getMaxNum(page.html),
+        Wenku8Parser.parseToList(page.html, page.host)
+    )
+
+    private fun webUrl(path: String): String = "https://${getWenku8Node()}$path"
+
+    private suspend fun <T> getWebPage(url: String, parse: (Wenku8WebPage) -> T): Result<T> {
+        val traditional = Locale.getDefault() == Locale.TRADITIONAL_CHINESE
+        val charset = Charset.forName(if (traditional) "BIG5-HKSCS" else "GBK")
+        val charsetParam = if (traditional) "big5" else "gbk"
+        val separator = if ('?' in url) '&' else '?'
+        val requestUrl = "$url${separator}charset=$charsetParam"
+        return network.get(requestUrl, sessionCookie).awaitResult {}.mapCatching { response ->
+            val page = Wenku8WebPage.read(response, charset)
+            try {
+                parse(page)
+            } catch (error: RuntimeException) {
+                if (error is CancellationException) throw error
+                throw SourceException(SourceErrorKind.PARSE_FAILED, null, cause = error)
             }
         }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.parseToList(html, getWenku8Node())
-                    return Result.success(
-                        NovelCoverResponse(
-                            Wenku8Parser.getMaxNum(html),
-                            result
-                        )
-                    )
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
-
-    suspend fun isOnline(): Result<Boolean> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/index.php?&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/index.php?&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    return Result.success(Wenku8Parser.isIndexPage(html))
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
     }
 
     //获取小说内容

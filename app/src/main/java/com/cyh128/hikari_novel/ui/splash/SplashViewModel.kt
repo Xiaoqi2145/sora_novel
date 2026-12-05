@@ -43,8 +43,7 @@ class SplashViewModel @Inject constructor(
                     sendEvent(Event.LogInFailureEvent, "event_splash_activity")
                 }
             }?.onFailure {
-                wenku8CookieJar.clear()
-                account()?.logout()
+                // An unavailable site cannot tell us whether the session expired.
                 sendEvent(Event.LogInFailureEvent, "event_splash_activity")
             }
         }

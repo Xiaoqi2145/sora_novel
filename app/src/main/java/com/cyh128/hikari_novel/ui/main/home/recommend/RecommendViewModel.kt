@@ -1,42 +1,64 @@
 package com.cyh128.hikari_novel.ui.main.home.recommend
 
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.cyh128.hikari_novel.data.model.Event
+import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.HomeBlock
-import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.model.NovelSource
+import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.source.ProviderFeatureRegistry
 import com.cyh128.hikari_novel.data.source.toUserMessage
-import com.drake.channel.sendEvent
+import com.cyh128.hikari_novel.util.ResourceUtil
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
+
+internal data class RecommendUiState(
+    val blocks: List<HomeBlock> = emptyList(),
+    val refreshing: Boolean = false,
+    val message: String? = null
+)
 
 @HiltViewModel
 class RecommendViewModel @Inject constructor(
     private val appRepository: AppRepository,
     private val features: ProviderFeatureRegistry
 ) : ViewModel() {
-    var homeBlockList: List<HomeBlock>? = null
+    private val state = MutableLiveData(RecommendUiState())
+    internal val uiState: LiveData<RecommendUiState> = state
 
     val listViewType get() = appRepository.getListViewType()
 
-    fun getData() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val discovery = features.features(NovelSource.WENKU8).discovery
-                ?: return@launch
-            discovery.recommend()
-                .onSuccess { success ->
-                    homeBlockList = success
-                    sendEvent(Event.LoadSuccessEvent, "event_recommend_view_model")
-                }.onFailure { failure ->
-                    sendEvent(
-                        Event.NetworkErrorEvent(failure.toUserMessage()),
-                        "event_recommend_view_model"
+    init {
+        refresh()
+    }
+
+    fun refresh() {
+        val previous = state.value ?: return
+        if (previous.refreshing) return
+        state.value = previous.copy(refreshing = true, message = null)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                features.features(NovelSource.WENKU8).discovery?.recommend()
+                    ?: Result.failure(UnsupportedOperationException())
+            }
+            state.value = result.fold(
+                onSuccess = { blocks ->
+                    RecommendUiState(
+                        blocks = blocks,
+                        message = if (blocks.isEmpty()) ResourceUtil.getString(R.string.empty_content) else null
+                    )
+                },
+                onFailure = { failure ->
+                    previous.copy(
+                        message = failure.toUserMessage() ?: ResourceUtil.getString(R.string.network_error_msg)
                     )
                 }
+            )
         }
     }
 }

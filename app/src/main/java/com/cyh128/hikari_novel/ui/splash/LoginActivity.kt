@@ -67,7 +67,8 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
                     ).show()
 
                     startActivity<MainActivity> {
-                        putExtra("isLoggedIn", true)
+                        // Re-enter with a single MainActivity and a fresh view model for this session.
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     }
                     finish()
                 }
