@@ -16,6 +16,9 @@ class NovelChapterListAdapter(
     private val onGroupItemChangeListener: (group: Int, binding: ItemChapterVcssBinding) -> Unit,
     private val onChildItemChangeListener: (group: Int, child: Int, binding: ItemChapterCcssBinding) -> Unit
 ) : ExpandableAdapter<ExpandableAdapter.ViewHolder>() {
+    private var currentVolume: Int? = null
+    private var currentChapter: Int? = null
+
     internal class GroupViewHolder(val binding: ItemChapterVcssBinding) : ViewHolder(binding.root)
 
     internal class ChildViewHolder(val binding: ItemChapterCcssBinding) : ViewHolder(binding.root)
@@ -23,6 +26,13 @@ class NovelChapterListAdapter(
     override fun getChildCount(groupPosition: Int): Int = novel.volume[groupPosition].chapters.size
 
     override fun getGroupCount(): Int = novel.volume.size
+
+    fun setCurrentChapter(volume: Int?, chapter: Int?) {
+        if (currentVolume == volume && currentChapter == chapter) return
+        currentVolume = volume
+        currentChapter = chapter
+        notifyDataSetChanged()
+    }
 
     override fun onCreateChildViewHolder(viewGroup: ViewGroup, viewType: Int): ViewHolder {
         return LayoutInflater.from(viewGroup.context)
@@ -91,6 +101,12 @@ class NovelChapterListAdapter(
         holder as ChildViewHolder
         holder.binding.tvIChapterCcss.text =
             novel.volume[groupPosition].chapters[childPosition].chapterTitle
+        val isCurrent = groupPosition == currentVolume && childPosition == currentChapter
+        holder.binding.clIChapterCcssRow.isSelected = isCurrent
+        holder.binding.vIChapterCcssCurrentMarker.visibility =
+            if (isCurrent) View.VISIBLE else View.GONE
+        holder.binding.tvIChapterCcssCurrent.visibility =
+            if (isCurrent) View.VISIBLE else View.GONE
         holder.binding.root.setOnClickListener {
             onItemClick(groupPosition, childPosition)
         }

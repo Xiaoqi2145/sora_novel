@@ -29,11 +29,7 @@
       app:trackThickness="@dimen/gi_space_xxs"
       app:hideAnimationBehavior="escape" />
   </com.google.android.material.appbar.AppBarLayout>
-  <View
-    android:layout_width="match_parent"
-    android:layout_height="@dimen/gi_stroke"
-    android:background="?attr/colorOutlineVariant" />
-  <!-- 详情内容区与书库列表共用 GalIsland 网格表面，视觉基线一致。 -->
+  <!-- The grid starts at the page content edge; no divider cuts through it. -->
   <com.cyh128.hikari_novel.ui.other.LibrarySurfaceLayout
     android:layout_width="match_parent"
     android:layout_height="0dp"
@@ -43,31 +39,4 @@
       android:layout_width="match_parent"
       android:layout_height="match_parent" />
   </com.cyh128.hikari_novel.ui.other.LibrarySurfaceLayout>
-  <LinearLayout
-    android:id="@+id/gi_detail_action_bar"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="@android:color/transparent"
-    android:visibility="gone"
-    tools:visibility="visible">
-    <View
-      android:layout_width="match_parent"
-      android:layout_height="@dimen/gi_stroke"
-      android:background="?attr/colorOutlineVariant" />
-    <!-- Retain the binding ID; this is a fixed button, no longer a floating action. -->
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/fab_f_novel_info"
-      style="@style/Widget.GalIsland.Button"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:minHeight="@dimen/gi_control_height"
-      android:layout_marginStart="@dimen/gi_space_lg"
-      android:layout_marginEnd="@dimen/gi_space_lg"
-      android:layout_marginTop="@dimen/gi_space_sm"
-      android:layout_marginBottom="@dimen/gi_space_sm"
-      android:text="@string/continue_from_history"
-      app:icon="@drawable/ic_play"
-      app:iconGravity="textStart" />
-  </LinearLayout>
 </com.cyh128.hikari_novel.ui.other.GalislandGridLinearLayout>

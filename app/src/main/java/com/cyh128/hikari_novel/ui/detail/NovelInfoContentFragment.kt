@@ -25,8 +25,10 @@ import com.cyh128.hikari_novel.util.startActivity
 import com.cyh128.hikari_novel.util.openUrl
 import com.drake.channel.receiveEvent
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>() {
     private val viewModel by lazy { ViewModelProvider(requireActivity())[NovelInfoViewModel::class.java] }
@@ -48,6 +50,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                     } else {
                         chapterAdapter?.notifyDataSetChanged()
                     }
+                    observeCurrentChapter()
                     binding.ervFNovelInfoContent.visibility = View.VISIBLE
                 }
 
@@ -56,13 +59,13 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 }
 
                 Event.LoginRequiredEvent -> {
-                    binding.bFNovelInfoContentBookshelf.isEnabled = true
+                    setBookshelfPending(false)
                     binding.bFNovelInfoContentVote.isEnabled = true
                     showLoginRequired()
                 }
 
                 Event.LocalFavoriteChangedEvent -> {
-                    binding.bFNovelInfoContentBookshelf.isEnabled = true
+                    setBookshelfPending(false)
                 }
 
                 is Event.VoteSuccessEvent -> {
@@ -85,12 +88,11 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
         } else {
             applySourceCapabilities()
             initView()
-            initListener()
             viewModel.loadCatalogIfNeeded()
         }
         viewModel.observeLocalFavorite().onEach { isFavorite ->
             setLocalFavoriteButton(isFavorite)
-            binding.bFNovelInfoContentBookshelf.isEnabled = true
+            setBookshelfPending(false)
         }.launchIn(lifecycleScope)
     }
 
@@ -167,11 +169,10 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                         LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
                     adapter = TagChipAdapter(nv.details.tags)
                 }
-
             }
-
         }
         buildChapterAdapter()
+        initListener()
     }
 
     private fun buildChapterAdapter() {
@@ -245,6 +246,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                         binding.tvIChapterCcssCompleted.isEnabled = true
 
                         binding.tvIChapterCcssLatest.text = null
+                        binding.tvIChapterCcssLatest.visibility = View.GONE
                         return@onEach
                     } else if (it.progressPercent == 100) {
                         binding.bIChapterCcss.visibility = View.VISIBLE
@@ -260,8 +262,11 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                         binding.tvIChapterCcssCompleted.isEnabled = true
                     }
 
-                    if (it.isLatest) binding.tvIChapterCcssLatest.text = getString(R.string.last_read)
-                    else binding.tvIChapterCcssLatest.text = null
+                    val isLatest = it.isLatest
+                    binding.tvIChapterCcssLatest.visibility =
+                        if (isLatest) android.view.View.VISIBLE else android.view.View.GONE
+                    binding.tvIChapterCcssLatest.text =
+                        if (isLatest) getString(R.string.last_read) else null
                 }.launchIn(lifecycleScope)
             }
         )
@@ -270,9 +275,58 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
             layoutManager = LinearLayoutManager(context)
             adapter = chapterAdapter
         }
+        observeCurrentChapter()
+    }
+
+    private fun observeCurrentChapter() {
+        if (chapterAdapter == null || !viewModel.hasCatalog()) return
+        viewModel.getLatestReadHistoryFlow().onEach { latest ->
+            val current = latest?.let { history ->
+                val volume = catalog()
+                val chapter = volume?.volume?.getOrNull(history.volume)?.chapters
+                    ?.getOrNull(history.chapter)
+                if (chapter == null) null else history.volume to history.chapter
+            }
+            chapterAdapter?.setCurrentChapter(current?.first, current?.second)
+        }.launchIn(lifecycleScope)
+    }
+
+    private fun catalog() = viewModel.catalogOrNull()
+
+    private fun openLatestReadingPosition() {
+        lifecycleScope.launch {
+            if (!viewModel.isReadyForReading()) {
+                binding.ervFNovelInfoContent.requestFocus()
+                return@launch
+            }
+            val data = viewModel.getLatestReadHistoryFlow().first()
+            if (data == null) {
+                binding.ervFNovelInfoContent.requestFocus()
+                return@launch
+            }
+            if (viewModel.readOrientation == ReaderOrientation.Vertical) {
+                startActivity<com.cyh128.hikari_novel.ui.read.vertical.ReadActivity> {
+                    putExtra(
+                        "data",
+                        ReadParcel(viewModel.novel, data.volume, data.chapter, true)
+                    )
+                }
+            } else {
+                startActivity<com.cyh128.hikari_novel.ui.read.horizontal.ReadActivity> {
+                    putExtra(
+                        "data",
+                        ReadParcel(viewModel.novel, data.volume, data.chapter, true)
+                    )
+                }
+            }
+        }
     }
 
     private fun initListener() {
+        binding.bFNovelInfoContentContinue?.setOnClickListener {
+            openLatestReadingPosition()
+        }
+
         binding.bFNovelInfoContentComment.setOnClickListener {
             if (viewModel.supportsComments() &&
                 !(requireActivity() as? NovelInfoActivity)?.isLoggedIn().let { it == true }
@@ -286,7 +340,7 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
         }
 
         binding.bFNovelInfoContentBookshelf.setOnClickListener {
-            it.isEnabled = false
+            setBookshelfPending(true)
             viewModel.addOrRemoveBook()
         }
 
@@ -386,6 +440,12 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
         } else {
             binding.bFNovelInfoContentBookshelf.setIconResource(R.drawable.ic_outline_favorite)
             binding.bFNovelInfoContentBookshelf.text = getString(R.string.add_to_local_library)
+        }
+    }
+
+    private fun setBookshelfPending(pending: Boolean) {
+        binding.apply {
+            bFNovelInfoContentBookshelf.isEnabled = !pending
         }
     }
 

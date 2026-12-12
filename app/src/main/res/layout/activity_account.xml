@@ -276,7 +276,7 @@
       android:textColor="?attr/colorError"
       app:icon="@drawable/ic_logout"
       app:iconTint="?attr/colorError"
-      app:strokeColor="?attr/colorError" />
+      app:strokeWidth="0dp" />
   </LinearLayout>
 </LinearLayout>
 </com.cyh128.hikari_novel.ui.other.LibrarySurfaceLayout>

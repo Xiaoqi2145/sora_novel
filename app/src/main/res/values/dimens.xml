@@ -19,16 +19,20 @@
   <dimen name="gi_space_gap_lg">14dp</dimen>
   <dimen name="gi_space_gap_xl">20dp</dimen>
   <dimen name="gi_space_gap_xxl">40dp</dimen>
+  <dimen name="gi_space_2xl">32dp</dimen>
   <dimen name="gi_space_gap_xs">5dp</dimen>
   <dimen name="gi_space_gap_micro">3dp</dimen>
   <dimen name="gi_space_gap_md">11dp</dimen>
   <dimen name="gi_section_gap">30dp</dimen>
   <!-- ===================== 圆角（模板 6/7/8/10） ===================== -->
-  <dimen name="gi_radius_tag">6dp</dimen>
-  <dimen name="gi_radius_control">7dp</dimen>
+  <dimen name="gi_radius_tag">12dp</dimen>
+  <dimen name="gi_radius_control">12dp</dimen>
   <dimen name="gi_radius_card">8dp</dimen>
   <dimen name="gi_radius_window">10dp</dimen>
-  <dimen name="gi_chip_height">24dp</dimen>
+  <dimen name="gi_radius_pill">999dp</dimen>
+  <dimen name="gi_soft_action_height">36dp</dimen>
+  <dimen name="gi_detail_action_height">44dp</dimen>
+  <dimen name="gi_chip_height">30dp</dimen>
   <dimen name="gi_chip_touch_height">32dp</dimen>
   <!-- 小说卡片与模板保持 8dp 圆角；边界由卡片状态色统一控制。 -->
   <dimen name="gi_radius_card_novel">8dp</dimen>
@@ -57,6 +61,7 @@
   <dimen name="gi_download_cover_height">78dp</dimen>
   <dimen name="gi_empty_icon_size">64dp</dimen>
   <dimen name="gi_chapter_marker_height">30dp</dimen>
+  <dimen name="gi_chapter_marker_width">3dp</dimen>
   <dimen name="gi_chapter_row_compact_height">52dp</dimen>
   <dimen name="gi_chapter_row_expanded_height">58dp</dimen>
   <dimen name="gi_chapter_marker_icon_size">15dp</dimen>
@@ -108,9 +113,9 @@
   <dimen name="gi_control_icon">20dp</dimen>
   <dimen name="gi_page_inset">16dp</dimen>
   <!-- 网格线宽对齐模板 1px @ 40px 单元。 -->
-  <dimen name="gi_grid_line">@dimen/gi_stroke</dimen>
+  <dimen name="gi_grid_line">0.5dp</dimen>
   <dimen name="gi_rail_width">80dp</dimen>
-  <dimen name="gi_grid_unit">40dp</dimen>
+  <dimen name="gi_grid_unit">20dp</dimen>
   <dimen name="gi_vertical_image_max_height">420dp</dimen>
 
   <!-- ===================== 阅读目录抽屉 ===================== -->

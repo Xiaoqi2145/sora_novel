@@ -35,7 +35,6 @@ import org.jsoup.HttpStatusException
 import rxhttp.awaitResult
 import rxhttp.wrapper.entity.KeyValuePair
 import java.nio.charset.Charset
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -81,6 +80,11 @@ class Wenku8Repository @Inject constructor(
         expiresAt = expDate
     )
 
+    /** Restore the account generation for a usable session without a network call. */
+    fun restoreAccountContext() {
+        if (hasStoredLogin()) accountContexts.setAccount(NovelSource.WENKU8, username)
+    }
+
     fun clearLoginInfo() {
         accountContexts.invalidate(NovelSource.WENKU8)
         username = null
@@ -100,10 +104,10 @@ class Wenku8Repository @Inject constructor(
             .awaitResult { body ->
                 try {
                     if (body.code() != 200) {
-                        //如果code不是200，就说明网络有错误
+                        body.errorBody()?.close()
                         return Result.failure(NetworkException(HttpCodeParser.parser(body.code())))
                     } else {
-                        val html = String(body.body()!!.bytes(), Charset.forName("GBK"))
+                        val html = Wenku8WebPage.decodeHtml(checkNotNull(body.body()))
                         val response = LoginResponse.empty()
                         Wenku8Parser.isLoginInfoCorrect(html, response)
                         Wenku8Parser.isLoginSuccessful(html, response)
@@ -141,6 +145,7 @@ class Wenku8Repository @Inject constructor(
         val requestUrl = "https://${getWenku8Node()}/novel/${bookId / 1000}/$bookId/index.htm"
         return network.get(requestUrl, "").awaitResult {}.mapCatching { response ->
             if (response.code() != 200) {
+                response.errorBody()?.close()
                 throw HttpStatusException("Wenku8 catalog", response.code(), requestUrl)
             }
             val body = checkNotNull(response.body()) { "Wenku8 catalog response has no body" }
@@ -152,34 +157,8 @@ class Wenku8Repository @Inject constructor(
     }
 
     //加入书库
-    suspend fun addNovel(aid: String): Result<Boolean> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/addbookcase.php?bid=$aid&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/addbookcase.php?bid=$aid&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.addNovel(html)
-                    return if (result) Result.success(true) else Result.success(false)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun addNovel(aid: String): Result<Boolean> =
+        getWebPage(webUrl("/modules/article/addbookcase.php?bid=$aid")) { Wenku8Parser.addNovel(it.html) }
 
     //移出书库
     suspend fun removeNovel(bid: String): Result<Any?> {
@@ -229,157 +208,27 @@ class Wenku8Repository @Inject constructor(
     }
 
     //获取书架
-    override suspend fun getBookshelf(classId: Int): Result<Bookshelf> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/bookcase.php?classid=$classId&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/bookcase.php?classid=$classId&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val res = Wenku8Parser.getBookshelf(html)
-                    return Result.success(res)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    override suspend fun getBookshelf(classId: Int): Result<Bookshelf> =
+        getWebPage(webUrl("/modules/article/bookcase.php?classid=$classId")) { Wenku8Parser.getBookshelf(it.html) }
 
     override fun currentAccountId(): String? = username
 
-    suspend fun getBookshelfFromUser(uid: String): Result<List<SimpleNovelCover>> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/userpage.php?uid=$uid&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/userpage.php?uid=$uid&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val res = Wenku8Parser.parseOtherBookshelfToList(html)
-                    return Result.success(res)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun getBookshelfFromUser(uid: String): Result<List<SimpleNovelCover>> =
+        getWebPage(webUrl("/userpage.php?uid=$uid")) { Wenku8Parser.parseOtherBookshelfToList(it.html) }
 
     //获取评论
-    suspend fun getComment(aid: String, index: Int): Result<CommentResponse> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/reviews.php?aid=$aid&page=$index&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/reviews.php?aid=$aid&page=$index&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.getComment(html)
-                    return Result.success(result)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun getComment(aid: String, index: Int): Result<CommentResponse> =
+        getWebPage(webUrl("/modules/article/reviews.php?aid=$aid&page=$index")) { Wenku8Parser.getComment(it.html) }
 
     //获取回复
-    suspend fun getReply(url: String, index: Int): Result<ReplyResponse> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "$url&page=$index&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "$url&page=$index&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.getReply(html)
-                    return Result.success(result)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun getReply(url: String, index: Int): Result<ReplyResponse> =
+        getWebPage("$url&page=$index") { Wenku8Parser.getReply(it.html) }
 
     suspend fun getRecommend(): Result<List<HomeBlock>> =
         getWebPage(webUrl("/index.php")) { Wenku8Parser.getRecommend(it.html) }
 
-    suspend fun novelVote(aid: String): Result<String> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/uservote.php?id=$aid&charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/modules/article/uservote.php?id=$aid&charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.novelVote(html)
-                    return Result.success(result)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun novelVote(aid: String): Result<String> =
+        getWebPage(webUrl("/modules/article/uservote.php?id=$aid")) { Wenku8Parser.novelVote(it.html) }
 
     //根据标题搜索小说
     suspend fun searchNovelByTitle(title: String, index: Int): Result<NovelCoverResponse> =
@@ -397,34 +246,8 @@ class Wenku8Repository @Inject constructor(
         }
 
     //获取用户信息
-    suspend fun getUserInfo(): Result<UserInfo> {
-        val requestUrl: String?
-        val charset: String?
-        when (Locale.getDefault()) {
-            Locale.TRADITIONAL_CHINESE -> {
-                requestUrl = "https://${getWenku8Node()}/userdetail.php?charset=big5"
-                charset = "BIG5-HKSCS"
-            }
-
-            else -> {
-                requestUrl = "https://${getWenku8Node()}/userdetail.php?charset=gbk"
-                charset = "GBK"
-            }
-        }
-        network.get(requestUrl, sessionCookie)
-            .awaitResult { body ->
-                try {
-                    val html = String(body.body()!!.bytes(), Charset.forName(charset))
-                    val result = Wenku8Parser.getUserInfo(html)
-                    return Result.success(result)
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
-    }
+    suspend fun getUserInfo(): Result<UserInfo> =
+        getWebPage(webUrl("/userdetail.php")) { Wenku8Parser.getUserInfo(it.html) }
 
     //获取已完结小说的列表
     suspend fun getCompletionNovel(index: Int): Result<NovelCoverResponse> =
@@ -436,10 +259,8 @@ class Wenku8Repository @Inject constructor(
             check(Wenku8Parser.isIndexPage(page.html))
             true
         }.recoverCatching { error ->
-            // A blocked login redirect does not confirm that the session expired.
-            if (error is SourceException && error.kind == SourceErrorKind.LOGIN_REQUIRED &&
-                error.httpStatus == null
-            ) false else throw error
+            if (error is SourceException && error.kind == SourceErrorKind.LOGIN_REQUIRED) false
+            else throw error
         }
 
     private suspend fun getNovelList(path: String): Result<NovelCoverResponse> =
@@ -453,13 +274,8 @@ class Wenku8Repository @Inject constructor(
     private fun webUrl(path: String): String = "https://${getWenku8Node()}$path"
 
     private suspend fun <T> getWebPage(url: String, parse: (Wenku8WebPage) -> T): Result<T> {
-        val traditional = Locale.getDefault() == Locale.TRADITIONAL_CHINESE
-        val charset = Charset.forName(if (traditional) "BIG5-HKSCS" else "GBK")
-        val charsetParam = if (traditional) "big5" else "gbk"
-        val separator = if ('?' in url) '&' else '?'
-        val requestUrl = "$url${separator}charset=$charsetParam"
-        return network.get(requestUrl, sessionCookie).awaitResult {}.mapCatching { response ->
-            val page = Wenku8WebPage.read(response, charset)
+        return network.get(url, sessionCookie).awaitResult {}.mapCatching { response ->
+            val page = Wenku8WebPage.read(response)
             try {
                 parse(page)
             } catch (error: RuntimeException) {
@@ -478,6 +294,7 @@ class Wenku8Repository @Inject constructor(
             .awaitResult { body ->
                 try {
                     if (body.code() != 200) {
+                        body.errorBody()?.close()
                         return Result.failure(NetworkException(HttpCodeParser.parser(body.code())))
                     }
 

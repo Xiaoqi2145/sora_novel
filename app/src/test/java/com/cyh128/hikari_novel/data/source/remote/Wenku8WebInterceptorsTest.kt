@@ -23,12 +23,13 @@ class Wenku8WebInterceptorsTest {
             response(request)
         }
 
-        listOf("/index.php?charset=gbk", "/modules/article/search.php?searchkey=86&charset=gbk")
+        listOf("/index.php", "/modules/article/search.php?searchkey=86")
             .forEach { path ->
                 client.execute("https://www.wenku8.net$path").close()
             }
         assertEquals(2, requests.size)
         assertTrue(requests.all { it.header("Accept-Encoding") == "identity" })
+        assertEquals(listOf(null, "searchkey=86"), requests.map { it.url.encodedQuery })
     }
 
     @Test

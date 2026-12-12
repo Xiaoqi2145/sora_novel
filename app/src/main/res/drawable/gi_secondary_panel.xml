@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@android:color/transparent" />
-    <stroke
-        android:width="@dimen/gi_stroke"
-        android:color="?attr/colorOutlineVariant" />
+    <solid android:color="@color/galisland_softNeutral" />
     <corners android:radius="@dimen/gi_radius_card" />
 </shape>

@@ -5,17 +5,22 @@
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
+  android:clipToPadding="false"
   android:fillViewport="true">
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="@dimen/gi_space_lg">
+    android:paddingStart="@dimen/gi_page_inset"
+    android:paddingTop="@dimen/gi_space_lg"
+    android:paddingEnd="@dimen/gi_page_inset"
+    android:paddingBottom="@dimen/gi_space_xl">
+
+    <!-- Cover and metadata sit directly on the grid; no opaque page card. -->
     <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:orientation="horizontal"
-      android:layout_marginBottom="@dimen/gi_space_lg">
+      android:orientation="horizontal">
       <com.google.android.material.card.MaterialCardView
         style="@style/Widget.GalIsland.CardView.Cover"
         android:layout_width="@dimen/gi_detail_cover_width"
@@ -25,15 +30,16 @@
           android:layout_width="match_parent"
           android:layout_height="match_parent"
           android:contentDescription="@string/cover"
-          android:foreground="?attr/selectableItemBackground"
           android:focusable="true"
+          android:foreground="?attr/selectableItemBackground"
           android:scaleType="centerCrop" />
       </com.google.android.material.card.MaterialCardView>
+
       <LinearLayout
         android:layout_width="0dp"
-        android:layout_weight="1"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/gi_space_lg"
+        android:layout_weight="1"
         android:orientation="vertical">
         <TextView
           android:id="@+id/tv_f_novel_info_content_title"
@@ -41,26 +47,27 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:accessibilityHeading="true"
+          android:ellipsize="end"
+          android:maxLines="2"
           android:textSize="@dimen/gi_text_heading"
           tools:text="小说标题" />
         <TextView
           android:id="@+id/tv_f_novel_info_content_author"
           style="@style/TextAppearance.GalIsland.Meta"
-          android:layout_width="match_parent"
+          android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:minHeight="@dimen/gi_control_height"
-          android:gravity="center_vertical"
-          android:textColor="?attr/colorPrimary"
+          android:layout_marginTop="@dimen/gi_space_xs"
           android:background="?attr/selectableItemBackground"
           android:focusable="true"
+          android:gravity="center_vertical"
+          android:textColor="?attr/colorPrimary"
           tools:text="作者" />
         <LinearLayout
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="horizontal"
           android:gravity="center_vertical"
-          android:paddingTop="@dimen/gi_space_xs"
-          android:paddingBottom="@dimen/gi_space_xs">
+          android:orientation="horizontal"
+          android:paddingTop="@dimen/gi_space_sm">
           <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/iv_f_novel_info_content_status"
             android:layout_width="@dimen/gi_space_lg"
@@ -72,6 +79,53 @@
           <TextView
             android:id="@+id/tv_f_novel_info_content_status"
             style="@style/TextAppearance.GalIsland.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+          <TextView
+            style="@style/TextAppearance.GalIsland.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/gi_space_xs"
+            android:text="·" />
+          <TextView
+            android:id="@+id/tv_f_novel_info_content_fin_update"
+            style="@style/TextAppearance.GalIsland.Meta"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1" />
+        </LinearLayout>
+        <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:orientation="horizontal"
+          android:paddingTop="@dimen/gi_space_xs">
+          <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/iv_f_novel_info_content_anim"
+            android:layout_width="@dimen/gi_space_lg"
+            android:layout_height="@dimen/gi_space_lg"
+            android:layout_marginEnd="@dimen/gi_space_sm"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_live_tv"
+            app:tint="?attr/colorOnSurfaceVariant" />
+          <TextView
+            android:id="@+id/tv_f_novel_info_content_is_animated"
+            style="@style/TextAppearance.GalIsland.Meta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+          <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="@dimen/gi_space_lg"
+            android:layout_height="@dimen/gi_space_lg"
+            android:layout_marginStart="@dimen/gi_space_md"
+            android:layout_marginEnd="@dimen/gi_space_sm"
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_heat"
+            app:tint="?attr/colorOnSurfaceVariant" />
+          <TextView
+            android:id="@+id/tv_f_novel_info_content_heat"
+            style="@style/TextAppearance.GalIsland.Meta"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1" />
@@ -79,19 +133,18 @@
         <LinearLayout
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="horizontal"
           android:gravity="center_vertical"
-          android:paddingTop="@dimen/gi_space_xs"
-          android:paddingBottom="@dimen/gi_space_xs">
+          android:orientation="horizontal"
+          android:paddingTop="@dimen/gi_space_xs">
           <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/gi_space_lg"
             android:layout_height="@dimen/gi_space_lg"
             android:layout_marginEnd="@dimen/gi_space_sm"
             android:importantForAccessibility="no"
-            app:srcCompat="@drawable/ic_update"
+            app:srcCompat="@drawable/ic_trending"
             app:tint="?attr/colorOnSurfaceVariant" />
           <TextView
-            android:id="@+id/tv_f_novel_info_content_fin_update"
+            android:id="@+id/tv_f_novel_info_content_trending"
             style="@style/TextAppearance.GalIsland.Meta"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -99,208 +152,98 @@
         </LinearLayout>
       </LinearLayout>
     </LinearLayout>
-    <View
-      android:layout_width="match_parent"
-      android:layout_height="@dimen/gi_stroke"
-      android:background="?attr/colorOutlineVariant" />
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:paddingTop="@dimen/gi_space_sm"
-      android:paddingBottom="@dimen/gi_space_sm">
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingTop="@dimen/gi_space_xs"
-        android:paddingBottom="@dimen/gi_space_xs">
-        <androidx.appcompat.widget.AppCompatImageView
-          android:id="@+id/iv_f_novel_info_content_anim"
-          android:layout_width="@dimen/gi_space_lg"
-          android:layout_height="@dimen/gi_space_lg"
-          android:layout_marginEnd="@dimen/gi_space_sm"
-          android:importantForAccessibility="no"
-          app:srcCompat="@drawable/ic_live_tv"
-          app:tint="?attr/colorOnSurfaceVariant" />
-        <TextView
-          android:id="@+id/tv_f_novel_info_content_is_animated"
-          style="@style/TextAppearance.GalIsland.Meta"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1" />
-      </LinearLayout>
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingTop="@dimen/gi_space_xs"
-        android:paddingBottom="@dimen/gi_space_xs">
-        <androidx.appcompat.widget.AppCompatImageView
-          android:layout_width="@dimen/gi_space_lg"
-          android:layout_height="@dimen/gi_space_lg"
-          android:layout_marginEnd="@dimen/gi_space_sm"
-          android:importantForAccessibility="no"
-          app:srcCompat="@drawable/ic_heat"
-          app:tint="?attr/colorOnSurfaceVariant" />
-        <TextView
-          android:id="@+id/tv_f_novel_info_content_heat"
-          style="@style/TextAppearance.GalIsland.Meta"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1" />
-      </LinearLayout>
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingTop="@dimen/gi_space_xs"
-        android:paddingBottom="@dimen/gi_space_xs">
-        <androidx.appcompat.widget.AppCompatImageView
-          android:layout_width="@dimen/gi_space_lg"
-          android:layout_height="@dimen/gi_space_lg"
-          android:layout_marginEnd="@dimen/gi_space_sm"
-          android:importantForAccessibility="no"
-          app:srcCompat="@drawable/ic_trending"
-          app:tint="?attr/colorOnSurfaceVariant" />
-        <TextView
-          android:id="@+id/tv_f_novel_info_content_trending"
-          style="@style/TextAppearance.GalIsland.Meta"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1" />
-      </LinearLayout>
-    </LinearLayout>
-    <View
-      android:layout_width="match_parent"
-      android:layout_height="@dimen/gi_stroke"
-      android:background="?attr/colorOutlineVariant" />
-    <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:layout_marginTop="@dimen/gi_space_md"
-      android:layout_marginBottom="@dimen/gi_space_md">
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/b_f_novel_info_content_bookshelf"
-          style="@style/Widget.GalIsland.Button.Outlined"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:minWidth="0dp"
-          android:minHeight="@dimen/gi_control_height"
-          android:layout_margin="@dimen/gi_space_gap_micro"
-          android:paddingStart="@dimen/gi_space_sm"
-          android:paddingEnd="@dimen/gi_space_sm"
-          android:text="@string/add_to_bookshelf"
-          app:icon="@drawable/ic_outline_favorite"
-          app:iconSize="@dimen/gi_button_icon_compact_size"
-          app:iconGravity="textStart" />
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/b_f_novel_info_content_vote"
-          style="@style/Widget.GalIsland.Button.Outlined"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:minWidth="0dp"
-          android:minHeight="@dimen/gi_control_height"
-          android:layout_margin="@dimen/gi_space_gap_micro"
-          android:paddingStart="@dimen/gi_space_sm"
-          android:paddingEnd="@dimen/gi_space_sm"
-          android:text="@string/recommend_this_novel"
-          app:icon="@drawable/ic_recommend"
-          app:iconSize="@dimen/gi_button_icon_compact_size"
-          app:iconGravity="textStart" />
-      </LinearLayout>
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/b_f_novel_info_content_comment"
-          style="@style/Widget.GalIsland.Button.Outlined"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:minWidth="0dp"
-          android:minHeight="@dimen/gi_control_height"
-          android:layout_margin="@dimen/gi_space_gap_micro"
-          android:paddingStart="@dimen/gi_space_sm"
-          android:paddingEnd="@dimen/gi_space_sm"
-          android:text="@string/comment_area"
-          app:icon="@drawable/ic_comment"
-          app:iconSize="@dimen/gi_button_icon_compact_size"
-          app:iconGravity="textStart" />
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/b_f_novel_info_content_download"
-          style="@style/Widget.GalIsland.Button.Outlined"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:minWidth="0dp"
-          android:minHeight="@dimen/gi_control_height"
-          android:layout_margin="@dimen/gi_space_gap_micro"
-          android:paddingStart="@dimen/gi_space_sm"
-          android:paddingEnd="@dimen/gi_space_sm"
-          android:text="@string/download"
-          app:icon="@drawable/ic_download"
-          app:iconSize="@dimen/gi_button_icon_compact_size"
-          app:iconGravity="textStart" />
-      </LinearLayout>
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/b_f_novel_info_content_export_epub"
-          style="@style/Widget.GalIsland.Button.Outlined"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:minWidth="0dp"
-          android:minHeight="@dimen/gi_control_height"
-          android:layout_margin="@dimen/gi_space_gap_micro"
-          android:paddingStart="@dimen/gi_space_sm"
-          android:paddingEnd="@dimen/gi_space_sm"
-          android:text="@string/export_epub"
-          app:icon="@drawable/ic_download"
-          app:iconSize="@dimen/gi_button_icon_compact_size"
-          app:iconGravity="textStart" />
-        <com.google.android.material.button.MaterialButton
-          android:id="@+id/b_f_novel_info_content_source"
-          style="@style/Widget.GalIsland.Button.Outlined"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:minWidth="0dp"
-          android:minHeight="@dimen/gi_control_height"
-          android:layout_margin="@dimen/gi_space_gap_micro"
-          android:paddingStart="@dimen/gi_space_sm"
-          android:paddingEnd="@dimen/gi_space_sm"
-          android:text="@string/open_source_page"
-          app:icon="@drawable/ic_web"
-          app:iconSize="@dimen/gi_button_icon_compact_size"
-          app:iconGravity="textStart" />
-      </LinearLayout>
-    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
       android:id="@+id/rv_f_novel_info_content"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/gi_space_md"
-      android:layout_marginBottom="@dimen/gi_space_lg"
-      android:nestedScrollingEnabled="false" />
+      android:nestedScrollingEnabled="false"
+      tools:listitem="@layout/item_tag" />
+
+    <!-- Filled primary action, then compact soft-fill actions that wrap. -->
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/gi_space_xl"
+      android:orientation="horizontal">
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_f_novel_info_content_continue"
+        style="@style/Widget.GalIsland.Button.DetailPrimary"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/gi_space_sm"
+        android:layout_weight="1"
+        android:minWidth="0dp"
+        android:text="@string/continue_from_history"
+        app:icon="@drawable/ic_play"
+        app:iconGravity="textStart" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_f_novel_info_content_bookshelf"
+        style="@style/Widget.GalIsland.Button.DetailPrimary"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:backgroundTint="@color/galisland_soft_fill"
+        android:minWidth="0dp"
+        android:text="@string/add_to_bookshelf"
+        android:textColor="?attr/colorPrimary"
+        app:icon="@drawable/ic_outline_favorite"
+        app:iconGravity="textStart"
+        app:iconTint="?attr/colorPrimary" />
+    </LinearLayout>
+
+    <com.cyh128.hikari_novel.ui.other.SoftActionFlowLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/gi_space_sm">
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_f_novel_info_content_download"
+        style="@style/Widget.GalIsland.Button.DetailSoft"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/download"
+        app:icon="@drawable/ic_download"
+        app:iconGravity="textStart" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_f_novel_info_content_comment"
+        style="@style/Widget.GalIsland.Button.DetailSoft"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/comment_area"
+        app:icon="@drawable/ic_comment"
+        app:iconGravity="textStart" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_f_novel_info_content_vote"
+        style="@style/Widget.GalIsland.Button.DetailSoft"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/recommend_this_novel"
+        app:icon="@drawable/ic_recommend"
+        app:iconGravity="textStart" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_f_novel_info_content_export_epub"
+        style="@style/Widget.GalIsland.Button.DetailSoft"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/export_epub"
+        app:icon="@drawable/ic_download"
+        app:iconGravity="textStart" />
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/b_f_novel_info_content_source"
+        style="@style/Widget.GalIsland.Button.DetailSoft"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/open_source_page"
+        app:icon="@drawable/ic_web"
+        app:iconGravity="textStart" />
+    </com.cyh128.hikari_novel.ui.other.SoftActionFlowLayout>
+
     <TextView
       style="@style/TextAppearance.GalIsland.SectionTitle"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/gi_space_xl"
       android:accessibilityHeading="true"
       android:text="@string/gi_detail_description" />
     <com.ctetin.expandabletextviewlibrary.ExpandableTextView
@@ -309,27 +252,25 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/gi_space_sm"
-      android:layout_marginBottom="@dimen/gi_space_xl"
       android:lineSpacingMultiplier="1.8"
       app:ep_max_line="4"
       app:ep_need_animation="true"
       app:ep_need_contract="true" />
+
     <TextView
       style="@style/TextAppearance.GalIsland.SectionTitle"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/gi_space_xl"
+      android:layout_marginBottom="@dimen/gi_space_sm"
       android:accessibilityHeading="true"
-      android:text="@string/chapter_catalog"
-      android:layout_marginBottom="@dimen/gi_space_md" />
-    <com.google.android.material.card.MaterialCardView
-      style="@style/Widget.GalIsland.CardView.Outline"
+      android:text="@string/chapter_catalog" />
+
+    <pokercc.android.expandablerecyclerview.ExpandableRecyclerView
+      android:id="@+id/erv_f_novel_info_content"
       android:layout_width="match_parent"
-      android:layout_height="wrap_content">
-      <pokercc.android.expandablerecyclerview.ExpandableRecyclerView
-        android:id="@+id/erv_f_novel_info_content"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:nestedScrollingEnabled="false" />
-    </com.google.android.material.card.MaterialCardView>
+      android:layout_height="wrap_content"
+      android:nestedScrollingEnabled="false"
+      tools:listitem="@layout/item_chapter_ccss" />
   </LinearLayout>
 </androidx.core.widget.NestedScrollView>

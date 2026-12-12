@@ -9,32 +9,33 @@ import java.nio.charset.Charset
 
 internal data class Wenku8WebPage(val html: String, val host: String) {
     companion object {
-        fun read(response: OkResponse<ResponseBody?>, fallbackCharset: Charset): Wenku8WebPage {
+        private val defaultCharset = Charset.forName("GBK")
+        private val metaCharset = Regex("""<meta\b[^>]*?\bcharset\s*=\s*["']?([a-z0-9._-]+)""", RegexOption.IGNORE_CASE)
+
+        fun read(response: OkResponse<ResponseBody?>): Wenku8WebPage {
             val raw = response.raw()
             val url = raw.request.url
-            val redirectedToLogin = raw.priorResponse?.let { prior ->
-                prior.isRedirect && prior.request.url.host == url.host &&
-                    prior.request.url.encodedPath != url.encodedPath
-            } == true
-            if (url.encodedPath == "/login.php" && Wenku8Headers.isWebHost(url.host) &&
-                (response.isSuccessful || redirectedToLogin)
-            ) {
-                response.body()?.close()
-                response.errorBody()?.close()
-                throw SourceException(
-                    SourceErrorKind.LOGIN_REQUIRED,
-                    null,
-                    httpStatus = response.code().takeUnless { response.isSuccessful }
-                )
-            }
             if (!response.isSuccessful) {
                 response.errorBody()?.close()
                 throw HttpStatusException("HTTP ${response.code()}", response.code(), url.toString())
             }
+            if (url.encodedPath == "/login.php" && Wenku8Headers.isWebHost(url.host)) {
+                response.body()?.close()
+                throw SourceException(SourceErrorKind.LOGIN_REQUIRED, null)
+            }
             return response.body()?.use { body ->
-                val charset = body.contentType()?.charset(fallbackCharset) ?: fallbackCharset
-                Wenku8WebPage(String(body.bytes(), charset), url.host)
+                Wenku8WebPage(decodeHtml(body), url.host)
             } ?: throw SourceException(SourceErrorKind.PARSE_FAILED, null)
+        }
+
+        fun decodeHtml(body: ResponseBody): String {
+            val bytes = body.bytes()
+            val charset = body.contentType()?.charset() ?: run {
+                val prefix = String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1)
+                val declared = metaCharset.find(prefix)?.groupValues?.get(1)
+                declared?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: defaultCharset
+            }
+            return String(bytes, charset)
         }
     }
 }

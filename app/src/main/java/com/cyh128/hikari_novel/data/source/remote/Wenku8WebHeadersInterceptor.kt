@@ -15,11 +15,6 @@ internal class Wenku8WebHeadersInterceptor : Interceptor {
             if (request.header("Referer") == null) {
                 builder.header("Referer", Wenku8WebUrls.refererFor(request.url.host))
             }
-            request.url.encodedQuery?.let { query ->
-                builder.url(request.url.newBuilder()
-                    .encodedQuery(Wenku8WebUrls.hideCharsetParamName(query))
-                    .build())
-            }
         }
         return chain.proceed(builder.build())
     }

@@ -20,17 +20,7 @@ private class GalislandGridRenderer(view: View) {
     }
 
     fun draw(canvas: Canvas, width: Int, height: Int) {
-        if (step <= 0f) return
-        var x = 0f
-        while (x < width) {
-            canvas.drawLine(x, 0f, x, height.toFloat(), gridPaint)
-            x += step
-        }
-        var y = 0f
-        while (y < height) {
-            canvas.drawLine(0f, y, width.toFloat(), y, gridPaint)
-            y += step
-        }
+        drawSquareGrid(canvas, width, height, step, gridPaint)
     }
 }
 

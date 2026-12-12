@@ -3,8 +3,8 @@
   ~ GalIsland 视觉体系：形状层级 / 组件样式 / 字体尺度
   ~ 对应 GalIsland UI Template 的 tokens.css 与 components.css
   ~
-  ~ 形状：control 7dp / card 8dp / window 10dp / tag 6dp
-  ~ 卡片：1dp 细描边（outlineVariant）+ 8dp 圆角 + 无阴影
+  ~ 形状：control 12dp / card 8dp / window 10dp / tag 12dp
+  ~ 卡片：无描边软填充（柔和主题色）+ 8dp 圆角 + 无阴影
 -->
 <resources>
   <!-- ===================== 形状层级 ===================== -->
@@ -14,7 +14,7 @@
   </style>
   <style name="ShapeAppearance.GalIsland.Small" parent="">
     <item name="cornerFamily">rounded</item>
-    <item name="cornerSize">@dimen/gi_radius_control</item>
+    <item name="cornerSize">@dimen/gi_radius_pill</item>
   </style>
   <style name="ShapeAppearance.GalIsland.Medium" parent="">
     <item name="cornerFamily">rounded</item>
@@ -23,6 +23,10 @@
   <style name="ShapeAppearance.GalIsland.Large" parent="">
     <item name="cornerFamily">rounded</item>
     <item name="cornerSize">@dimen/gi_radius_window</item>
+  </style>
+  <style name="ShapeAppearance.GalIsland.Pill" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">@dimen/gi_radius_pill</item>
   </style>
   <!-- ===================== 字体尺度 ===================== -->
   <style name="TextAppearance.GalIsland.CardTitle" parent="TextAppearance.Material3.TitleSmall">
@@ -75,13 +79,12 @@
     <item name="android:letterSpacing">0</item>
   </style>
   <!-- ===================== 卡片 ===================== -->
-  <!-- 细描边 + 8dp 圆角，无阴影（模板 .library-card） -->
+  <!-- 无描边软色块 + 8dp 圆角，无阴影。 -->
   <style name="Widget.GalIsland.CardView" parent="Widget.Material3.CardView.Filled">
-    <item name="cardBackgroundColor">@android:color/transparent</item>
+    <item name="cardBackgroundColor">@color/galisland_soft_neutral</item>
     <item name="cardCornerRadius">@dimen/gi_radius_card</item>
     <item name="cardElevation">0dp</item>
-    <item name="strokeWidth">@dimen/gi_stroke</item>
-    <item name="strokeColor">?attr/colorOutlineVariant</item>
+    <item name="strokeWidth">0dp</item>
   </style>
   <!-- Transparent information cards preserve the grid surface. -->
   <style name="Widget.GalIsland.CardView.Outline" parent="Widget.GalIsland.CardView">
@@ -94,15 +97,12 @@
   <style name="Widget.GalIsland.CardView.Cover" parent="Widget.GalIsland.CardView">
     <item name="strokeWidth">0dp</item>
   </style>
-  <!-- 小说卡片：模板式 8dp 圆角、细描边、零高程。
-       底色透明（无纯色填充），只保留缩略图 + 标题，让底层网格表面透出；
-       描边仍保留，否则 gi_card_stroke 的选中态主色描边无处可见。 -->
+  <!-- 小说卡片：8dp 圆角、零高程、无描边，让底层网格表面透出。 -->
   <style name="Widget.GalIsland.CardView.Novel" parent="Widget.Material3.CardView.Filled">
     <item name="cardCornerRadius">@dimen/gi_radius_card_novel</item>
     <item name="cardElevation">0dp</item>
-    <item name="strokeWidth">@dimen/gi_stroke</item>
+    <item name="strokeWidth">0dp</item>
     <item name="cardBackgroundColor">@android:color/transparent</item>
-    <item name="strokeColor">?attr/colorOutlineVariant</item>
   </style>
   <style name="Widget.GalIsland.CardView.Novel.Cover" parent="Widget.GalIsland.CardView.Novel">
     <item name="cardCornerRadius">@dimen/gi_radius_cover_novel</item>
@@ -175,28 +175,44 @@
   </style>
   <!-- ===================== 按钮 ===================== -->
   <style name="Widget.GalIsland.Button" parent="Widget.Material3.Button">
-    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Small</item>
+    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Pill</item>
     <item name="android:textAppearance">@style/TextAppearance.GalIsland.Button</item>
     <item name="android:minHeight">@dimen/gi_control_height</item>
     <item name="iconSize">@dimen/gi_control_icon</item>
+    <item name="backgroundTint">?attr/colorPrimary</item>
+    <item name="android:textColor">?attr/colorOnPrimary</item>
+    <item name="iconTint">?attr/colorOnPrimary</item>
+    <item name="strokeWidth">0dp</item>
   </style>
   <style name="Widget.GalIsland.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Small</item>
+    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Pill</item>
     <item name="android:textAppearance">@style/TextAppearance.GalIsland.Button</item>
     <item name="android:minHeight">@dimen/gi_control_height</item>
     <item name="iconSize">@dimen/gi_control_icon</item>
+    <item name="backgroundTint">@color/galisland_soft_fill</item>
+    <item name="android:textColor">?attr/colorPrimary</item>
+    <item name="iconTint">?attr/colorPrimary</item>
+    <item name="strokeWidth">0dp</item>
   </style>
   <style name="Widget.GalIsland.Button.Text" parent="Widget.Material3.Button.TextButton">
-    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Small</item>
+    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Pill</item>
     <item name="android:textAppearance">@style/TextAppearance.GalIsland.Button</item>
     <item name="android:minHeight">@dimen/gi_control_height</item>
     <item name="iconSize">@dimen/gi_control_icon</item>
+    <item name="backgroundTint">@color/galisland_soft_fill</item>
+    <item name="android:textColor">?attr/colorPrimary</item>
+    <item name="iconTint">?attr/colorPrimary</item>
+    <item name="strokeWidth">0dp</item>
   </style>
   <style name="Widget.GalIsland.Button.Text.Icon" parent="Widget.Material3.Button.TextButton.Icon">
-    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Small</item>
+    <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Pill</item>
     <item name="android:textAppearance">@style/TextAppearance.GalIsland.Button</item>
     <item name="android:minHeight">@dimen/gi_control_height</item>
     <item name="iconSize">@dimen/gi_control_icon</item>
+    <item name="backgroundTint">@color/galisland_soft_fill</item>
+    <item name="android:textColor">?attr/colorPrimary</item>
+    <item name="iconTint">?attr/colorPrimary</item>
+    <item name="strokeWidth">0dp</item>
   </style>
   <style name="Widget.GalIsland.Button.IconButton" parent="Widget.Material3.Button.IconButton">
     <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Small</item>
@@ -205,17 +221,32 @@
     <item name="android:minWidth">@dimen/gi_icon_button_size</item>
     <item name="android:insetTop">@dimen/gi_space_xs</item>
     <item name="android:insetBottom">@dimen/gi_space_xs</item>
-    <item name="strokeWidth">@dimen/gi_stroke</item>
-    <item name="strokeColor">?attr/colorOutlineVariant</item>
+    <item name="backgroundTint">@color/galisland_soft_fill</item>
+    <item name="strokeWidth">0dp</item>
     <item name="iconTint">?attr/colorOnSurfaceVariant</item>
   </style>
+  <!-- 小说详情主/次操作：胶囊主按钮 + 紧凑无边框软色块次按钮。 -->
+  <style name="Widget.GalIsland.Button.DetailPrimary" parent="Widget.GalIsland.Button">
+    <item name="android:minHeight">@dimen/gi_detail_action_height</item>
+    <item name="android:paddingStart">@dimen/gi_space_lg</item>
+    <item name="android:paddingEnd">@dimen/gi_space_lg</item>
+    <item name="iconSize">@dimen/gi_button_icon_compact_size</item>
+  </style>
+  <style name="Widget.GalIsland.Button.DetailSoft" parent="Widget.GalIsland.Button.Outlined">
+    <item name="android:minWidth">0dp</item>
+    <item name="android:minHeight">@dimen/gi_soft_action_height</item>
+    <item name="android:paddingStart">@dimen/gi_space_md</item>
+    <item name="android:paddingEnd">@dimen/gi_space_md</item>
+    <item name="iconSize">@dimen/gi_button_icon_compact_size</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+  </style>
   <!-- ===================== Chip / 标签 ===================== -->
-  <!-- 标签：细描边、小字号、紧凑高度（模板 .tag） -->
+  <!-- 标签：无描边软色块、大圆角、紧凑高度。 -->
   <style name="Widget.GalIsland.Chip" parent="Widget.Material3.Chip.Assist">
     <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Tag</item>
     <item name="chipMinHeight">@dimen/gi_chip_height</item>
-    <item name="chipStrokeWidth">@dimen/gi_stroke</item>
-    <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    <item name="chipStrokeWidth">0dp</item>
     <item name="chipBackgroundColor">@color/gi_chip_background</item>
     <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     <item name="android:textAppearance">@style/TextAppearance.GalIsland.Tag</item>
@@ -226,8 +257,7 @@
     <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Small</item>
     <item name="chipMinHeight">@dimen/gi_chip_touch_height</item>
     <item name="android:textAppearance">@style/TextAppearance.GalIsland.ChipLabel</item>
-    <item name="chipStrokeWidth">@dimen/gi_stroke</item>
-    <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    <item name="chipStrokeWidth">0dp</item>
     <item name="chipBackgroundColor">@color/gi_chip_background</item>
     <item name="ensureMinTouchTargetSize">true</item>
     <item name="chipMinTouchTargetSize">@dimen/gi_control_height</item>
@@ -235,8 +265,7 @@
   <style name="Widget.GalIsland.Chip.Filter" parent="Widget.Material3.Chip.Filter">
     <item name="shapeAppearance">@style/ShapeAppearance.GalIsland.Small</item>
     <item name="chipMinHeight">@dimen/gi_chip_touch_height</item>
-    <item name="chipStrokeWidth">@dimen/gi_stroke</item>
-    <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    <item name="chipStrokeWidth">0dp</item>
     <item name="android:textAppearance">@style/TextAppearance.GalIsland.ChipLabel</item>
     <item name="chipBackgroundColor">@color/gi_chip_background</item>
     <item name="ensureMinTouchTargetSize">true</item>
@@ -268,9 +297,8 @@
     <item name="boxCornerRadiusTopEnd">@dimen/gi_radius_control</item>
     <item name="boxCornerRadiusBottomStart">@dimen/gi_radius_control</item>
     <item name="boxCornerRadiusBottomEnd">@dimen/gi_radius_control</item>
-    <item name="boxStrokeWidth">@dimen/gi_stroke</item>
-    <item name="boxStrokeWidthFocused">@dimen/gi_stroke</item>
-    <item name="boxStrokeColor">@color/galisland_box_stroke</item>
+    <item name="boxStrokeWidth">0dp</item>
+    <item name="boxStrokeWidthFocused">0dp</item>
     <item name="hintTextColor">?attr/colorPrimary</item>
     <item name="boxBackgroundColor">?attr/giSurfaceInput</item>
   </style>
@@ -279,9 +307,8 @@
     <item name="boxCornerRadiusTopEnd">@dimen/gi_radius_control</item>
     <item name="boxCornerRadiusBottomStart">@dimen/gi_radius_control</item>
     <item name="boxCornerRadiusBottomEnd">@dimen/gi_radius_control</item>
-    <item name="boxStrokeWidth">@dimen/gi_stroke</item>
-    <item name="boxStrokeWidthFocused">@dimen/gi_stroke</item>
-    <item name="boxStrokeColor">@color/galisland_box_stroke</item>
+    <item name="boxStrokeWidth">0dp</item>
+    <item name="boxStrokeWidthFocused">0dp</item>
     <item name="hintTextColor">?attr/colorPrimary</item>
     <item name="boxBackgroundColor">?attr/giSurfaceInput</item>
   </style>

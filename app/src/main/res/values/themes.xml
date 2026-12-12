@@ -27,7 +27,7 @@
     <item name="giBorderStrong">?attr/colorOutline</item>
     <item name="giSurfaceSidebar">?attr/colorSurfaceContainerLow</item>
     <item name="giSurfaceToolbar">?attr/colorSurface</item>
-    <item name="giGridLine">?attr/colorOutlineVariant</item>
+    <item name="giGridLine">@color/galisland_grid_line</item>
     <item name="elevationOverlayEnabled">false</item>
   </style>
   <!--== Green Apple Theme ==-->
@@ -400,5 +400,6 @@
     <item name="giSurfaceToolbar">@color/galisland_toolbar</item>
     <item name="giSurfaceReaderChrome">@color/galisland_surfaceContainer</item>
     <item name="giBorderStrong">@color/galisland_borderStrong</item>
+    <item name="giGridLine">@color/galisland_grid_line</item>
   </style>
 </resources>

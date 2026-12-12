@@ -23,13 +23,13 @@ class Wenku8WebPageTest {
     fun redirectedLoginPageIsNotTreatedAsDiscoveryContent() {
         val result = response("https://www.wenku8.cc/login.php?jumpurl=index.php", 200)
         val error = assertThrows(SourceException::class.java) {
-            Wenku8WebPage.read(result, gbk)
+            Wenku8WebPage.read(result)
         }
         assertEquals(SourceErrorKind.LOGIN_REQUIRED, error.kind)
     }
 
     @Test
-    fun aBlockedLoginRedirectRetainsBothTheLoginRequirementAndTheDenial() {
+    fun aForbiddenLoginLandingPageKeepsTheDenialStatus() {
         val redirect = Response.Builder()
             .request(Request.Builder().url("https://www.wenku8.net/modules/article/search.php").build())
             .protocol(Protocol.HTTP_1_1)
@@ -37,10 +37,10 @@ class Wenku8WebPageTest {
             .message("Found")
             .build()
         val result = response("http://www.wenku8.net/login.php?jumpurl=search.php", 403, prior = redirect)
-        val error = assertThrows(SourceException::class.java) {
-            Wenku8WebPage.read(result, gbk)
-        }
-        assertEquals(SourceErrorKind.LOGIN_REQUIRED, error.kind)
+        val error = assertThrows(HttpStatusException::class.java) {
+            Wenku8WebPage.read(result)
+        }.toSourceException()
+        assertEquals(SourceErrorKind.ACCESS_DENIED, error.kind)
         assertEquals(403, error.httpStatus)
     }
 
@@ -50,7 +50,7 @@ class Wenku8WebPageTest {
         mapOf(403 to SourceErrorKind.ACCESS_DENIED, 429 to SourceErrorKind.RATE_LIMITED)
             .forEach { (status, kind) ->
                 val error = assertThrows(HttpStatusException::class.java) {
-                    Wenku8WebPage.read(response(url, status), gbk)
+                    Wenku8WebPage.read(response(url, status))
                 }.toSourceException()
                 assertEquals(status, error.httpStatus)
                 assertEquals(kind, error.kind)
@@ -58,13 +58,22 @@ class Wenku8WebPageTest {
     }
 
     @Test
-    fun responseCharsetTakesPriorityAndMissingCharsetUsesRequestedDecoder() {
+    fun responseCharsetTakesPriorityAndMissingCharsetUsesGbk() {
         val url = "https://www.wenku8.cc/index.php"
-        val html = "<html>轻小说</html>"
+        val html = "<html><meta charset=gbk>轻小说</html>"
         val utf8 = response(url, 200, html.toByteArray().toResponseBody("text/html; charset=UTF-8".toMediaType()))
-        val legacy = response(url, 200, html.toByteArray(gbk).toResponseBody("text/html".toMediaType()))
-        assertEquals(html, Wenku8WebPage.read(utf8, gbk).html)
-        assertEquals(Wenku8WebPage(html, "www.wenku8.cc"), Wenku8WebPage.read(legacy, gbk))
+        val gbkHtml = "<html>轻小说</html>"
+        val legacy = response(url, 200, gbkHtml.toByteArray(gbk).toResponseBody("text/html".toMediaType()))
+        assertEquals(html, Wenku8WebPage.read(utf8).html)
+        assertEquals(Wenku8WebPage(gbkHtml, "www.wenku8.cc"), Wenku8WebPage.read(legacy))
+    }
+
+    @Test
+    fun readsTheDocumentCharsetWhenTheHttpHeaderOmitsIt() {
+        val html = """<meta http-equiv="Content-Type" content="text/html; charset=big5" />輕小說"""
+        val body = html.toByteArray(Charset.forName("Big5")).toResponseBody("text/html".toMediaType())
+        val page = Wenku8WebPage.read(response("https://www.wenku8.cc/index.php", 200, body))
+        assertEquals(html, page.html)
     }
 
     private fun response(

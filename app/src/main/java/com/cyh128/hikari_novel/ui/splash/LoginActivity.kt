@@ -33,6 +33,7 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
     private val viewModel by lazy { ViewModelProvider(this)[LoginViewModel::class.java] }
 
     private lateinit var spec: CircularProgressIndicatorSpec
+    private var checkcodeNode: String? = null
     private lateinit var progressIndicatorDrawable: IndeterminateDrawable<CircularProgressIndicatorSpec>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -218,9 +219,19 @@ class LoginActivity : BaseActivity<ActivityLoginBinding>() {
     }
 
     private fun getCheckcode() {
+        val node = viewModel.getWenku8Node()
+        checkcodeNode = node
         Glide.with(binding.ivALoginCheckcode)
-            .load("https://${viewModel.getWenku8Node()}/checkcode.php?rand=${Math.random()}")
+            .load("https://$node/checkcode.php?rand=${Math.random()}")
             .into(binding.ivALoginCheckcode)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (checkcodeNode != viewModel.getWenku8Node()) {
+            binding.tietALoginCheckcode.text?.clear()
+            getCheckcode()
+        }
     }
 
     override fun onDestroy() {

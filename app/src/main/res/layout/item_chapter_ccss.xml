@@ -1,68 +1,110 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  xmlns:tools="http://schemas.android.com/tools"
-  xmlns:app="http://schemas.android.com/apk/res-auto"
-  android:background="?selectableItemBackground"
-  android:orientation="vertical"
+  android:background="?attr/selectableItemBackground"
   android:minHeight="@dimen/gi_chapter_row_compact_height"
+  android:orientation="vertical"
   android:paddingTop="@dimen/gi_space_sm"
   android:paddingBottom="@dimen/gi_space_sm">
-  <LinearLayout
+
+  <androidx.constraintlayout.widget.ConstraintLayout
+    android:id="@+id/cl_i_chapter_ccss_row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
-    <LinearLayout
-      android:layout_gravity="center_vertical"
-      android:gravity="center_vertical"
+    android:background="@drawable/bg_chapter_row"
+    android:minHeight="@dimen/gi_chapter_row_compact_height">
+
+    <View
+      android:id="@+id/v_i_chapter_ccss_current_marker"
+      android:layout_width="@dimen/gi_chapter_marker_width"
+      android:layout_height="0dp"
+      android:layout_marginTop="@dimen/gi_space_sm"
+      android:layout_marginBottom="@dimen/gi_space_sm"
+      android:background="@drawable/bg_chapter_current_marker"
+      android:visibility="gone"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintStart_toStartOf="parent"
+      app:layout_constraintTop_toTopOf="parent"
+      tools:visibility="visible" />
+
+    <TextView
+      android:id="@+id/tv_i_chapter_ccss"
+      style="@style/TextAppearance.GalIsland.ListTitle"
       android:layout_width="0dp"
-      android:layout_weight="1"
-      android:layout_height="match_parent"
-      android:orientation="vertical">
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/gi_space_inset"
+      android:layout_marginTop="@dimen/gi_space_sm"
+      android:layout_marginEnd="@dimen/gi_space_sm"
+      android:duplicateParentState="true"
+      android:textColor="@color/detail_chapter_text"
+      app:layout_constraintEnd_toStartOf="@id/tv_i_chapter_ccss_current"
+      app:layout_constraintStart_toEndOf="@id/v_i_chapter_ccss_current_marker"
+      app:layout_constraintTop_toTopOf="parent"
+      tools:text="第1章 章节标题" />
+
+    <TextView
+      android:id="@+id/tv_i_chapter_ccss_current"
+      style="@style/TextAppearance.GalIsland.ListMark"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="@dimen/gi_space_sm"
+      android:text="@string/current_chapter"
+      android:visibility="gone"
+      app:layout_constraintBottom_toBottomOf="@id/tv_i_chapter_ccss"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintTop_toTopOf="@id/tv_i_chapter_ccss"
+      tools:visibility="visible" />
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/gi_space_inset"
+      android:layout_marginTop="@dimen/gi_space_xs"
+      android:layout_marginBottom="@dimen/gi_space_sm"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintStart_toEndOf="@id/v_i_chapter_ccss_current_marker"
+      app:layout_constraintTop_toBottomOf="@id/tv_i_chapter_ccss">
+
       <TextView
-        android:id="@+id/tv_i_chapter_ccss"
-        android:layout_width="match_parent"
+        android:id="@+id/tv_i_chapter_ccss_completed"
+        style="@style/TextAppearance.GalIsland.Meta"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        style="@style/TextAppearance.GalIsland.ListTitle"
-        android:paddingStart="@dimen/gi_space_lg"
-        android:paddingEnd="@dimen/gi_space_md"
-        tools:text="title" />
-      <LinearLayout
-        android:paddingStart="@dimen/gi_space_lg"
-        android:paddingEnd="@dimen/gi_space_md"
-        android:layout_width="match_parent"
+        android:layout_gravity="center_vertical"
+        android:layout_marginEnd="@dimen/gi_space_sm"
+        android:duplicateParentState="true"
+        android:gravity="end"
+        android:textStyle="italic"
+        tools:text="@string/unread" />
+
+      <TextView
+        android:id="@+id/tv_i_chapter_ccss_latest"
+        style="@style/TextAppearance.GalIsland.ListMark"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <TextView
-          android:id="@+id/tv_i_chapter_ccss_completed"
-          android:gravity="right"
-          android:textStyle="italic"
-          android:layout_gravity="center_vertical"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginRight="@dimen/gi_space_inset"
-          style="@style/TextAppearance.GalIsland.Meta"
-          tools:text="@string/unread" />
-        <TextView
-          android:id="@+id/tv_i_chapter_ccss_latest"
-          android:layout_gravity="center_vertical"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          style="@style/TextAppearance.GalIsland.ListMark"
-          tools:text="上次阅读" />
-      </LinearLayout>
+        android:layout_gravity="center_vertical"
+        tools:text="@string/last_read" />
     </LinearLayout>
+
     <com.google.android.material.button.MaterialButton
       android:id="@+id/b_i_chapter_ccss"
       style="@style/Widget.GalIsland.Button.IconButton"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_marginEnd="@dimen/gi_space_sm"
+      android:layout_marginEnd="@dimen/gi_space_xs"
       android:contentDescription="@string/delete"
-      app:icon="@drawable/ic_delete_history"
       android:visibility="invisible"
+      app:icon="@drawable/ic_delete_history"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintTop_toTopOf="parent"
       tools:visibility="visible" />
-  </LinearLayout>
+  </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

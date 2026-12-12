@@ -26,9 +26,6 @@ class LibrarySurfaceLayout @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        var x = 0f
-        while (x < width) { canvas.drawLine(x, 0f, x, height.toFloat(), gridPaint); x += step }
-        var y = 0f
-        while (y < height) { canvas.drawLine(0f, y, width.toFloat(), y, gridPaint); y += step }
+        drawSquareGrid(canvas, width, height, step, gridPaint)
     }
 }

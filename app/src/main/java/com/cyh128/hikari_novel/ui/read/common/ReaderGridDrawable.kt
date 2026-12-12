@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import com.cyh128.hikari_novel.R
 import com.google.android.material.color.MaterialColors
+import com.cyh128.hikari_novel.ui.other.drawSquareGrid
 
 /**
  * The reader page background: the user's reading colour with the GalIsland
@@ -47,16 +48,7 @@ class ReaderGridDrawable(
         val right = bounds.right.toFloat()
         val bottom = bounds.bottom.toFloat()
 
-        var x = left
-        while (x < right) {
-            canvas.drawLine(x, top, x, bottom, gridPaint)
-            x += step
-        }
-        var y = top
-        while (y < bottom) {
-            canvas.drawLine(left, y, right, y, gridPaint)
-            y += step
-        }
+        drawSquareGrid(canvas, bounds.width(), bounds.height(), step, gridPaint, left, top)
     }
 
     override fun setAlpha(alpha: Int) = Unit

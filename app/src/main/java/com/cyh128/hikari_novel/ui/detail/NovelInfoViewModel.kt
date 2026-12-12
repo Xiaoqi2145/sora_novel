@@ -81,6 +81,9 @@ class NovelInfoViewModel @Inject constructor(
         horizontalReadRepository.getLatestChapter(aid)
     }
 
+    /** True once both the novel metadata and catalog have loaded. */
+    fun isReadyForReading(): Boolean = novelInfo != null && ::novel.isInitialized
+
     fun deleteAllReadHistory() {
         viewModelScope.launch(Dispatchers.IO) {
             if (readOrientation == ReaderOrientation.Vertical) {

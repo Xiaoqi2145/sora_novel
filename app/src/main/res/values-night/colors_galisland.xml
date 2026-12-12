@@ -12,6 +12,9 @@
 <resources>
   <color name="galisland_primary">#DC91BD</color>
   <color name="galisland_accentSoft">#24DC91BD</color>
+  <color name="galisland_softFill">#1FDC91BD</color>
+  <color name="galisland_softFillPressed">#2EDC91BD</color>
+  <color name="galisland_softNeutral">#14F5F3F4</color>
   <color name="galisland_onPrimary">#3A0E28</color>
   <color name="galisland_primaryContainer">#C86FA5</color>
   <color name="galisland_onPrimaryContainer">#2E0B1E</color>
@@ -33,7 +36,7 @@
   <color name="galisland_onSurface">#F5F3F4</color>
   <color name="galisland_surfaceVariant">#202025</color>
   <color name="galisland_onSurfaceVariant">#B5B1B7</color>
-  <color name="galisland_outline">#24FFFFFF</color>
+  <color name="galisland_outline">#14FFFFFF</color>
   <color name="galisland_outlineVariant">#14FFFFFF</color>
   <color name="galisland_scrim">#000000</color>
   <color name="galisland_inverseSurface">#F5F3F4</color>

@@ -6,7 +6,7 @@
   · 「书签」列出本书书签，点击跳到书签锚点，右侧按钮删除（P1-3）
   · 「搜索」先在已缓存正文里搜，再按需联网补搜剩余章节（P1-4）
 
-  分组语言与主视觉二级页一致：gi_secondary_panel 纸片边界、SectionTitle 标题、
+  分组语言与主视觉二级页一致：无边框软色块、SectionTitle 标题、
   gi_secondary_row_height 行高。tab 用 Widget.GalIsland.TabLayout（3dp 主色指示条）。
 -->
 <LinearLayout
@@ -344,7 +344,12 @@
         android:layout_marginTop="@dimen/gi_space_sm"
         android:layout_marginEnd="@dimen/gi_page_inset"
         android:hint="@string/search_hint"
-        app:boxBackgroundMode="outline"
+        app:boxCornerRadiusTopStart="@dimen/gi_radius_control"
+        app:boxCornerRadiusTopEnd="@dimen/gi_radius_control"
+        app:boxCornerRadiusBottomStart="@dimen/gi_radius_control"
+        app:boxCornerRadiusBottomEnd="@dimen/gi_radius_control"
+        app:boxBackgroundMode="filled"
+        app:boxStrokeWidth="0dp"
         app:startIconDrawable="@drawable/ic_search">
 
         <com.google.android.material.textfield.TextInputEditText

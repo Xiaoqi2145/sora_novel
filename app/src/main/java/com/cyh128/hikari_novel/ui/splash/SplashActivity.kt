@@ -45,21 +45,16 @@ class SplashActivity : BaseActivity<ActivitySplashBinding>() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        // Only an explicit retry from the error screen uses this channel now.
         receiveEvent<Event>("event_splash_activity") { event ->
             when (event) {
-                Event.LogInSuccessEvent -> {
-                    startActivity<MainActivity> {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                    }
-                    overridePendingTransition(0,0)
-                }
+                Event.LogInSuccessEvent -> enterApp()
 
-                // Session refresh is best-effort. Account failures must not
-                // keep the app on the splash screen.
                 Event.AuthFailedEvent,
                 Event.LogInFailureEvent,
-                is Event.NetworkErrorEvent -> enterApp()
+                is Event.NetworkErrorEvent -> {
+                    startFragment<LoginErrorFragment>()
+                }
 
                 else -> {}
             }
@@ -69,12 +64,14 @@ class SplashActivity : BaseActivity<ActivitySplashBinding>() {
     }
 
     private fun init() {
-        if (viewModel.getIsFirstLaunch()) {
-            startFragment<GuideFragment>()
-            return
+        viewModel.prepareStoredSession()
+        when (SplashEntry.decide(viewModel.getIsFirstLaunch())) {
+            SplashEntry.GUIDE -> startFragment<GuideFragment>()
+            // A stored login is enough to open the app. Session validity is
+            // checked when an account action needs it, so a slow site cannot
+            // hold the launch screen for the whole 35-second call deadline.
+            SplashEntry.APP -> enterApp()
         }
-
-        if (viewModel.isNotLoggedIn()) enterApp() else viewModel.isOnline()
     }
 
     private fun enterApp() {

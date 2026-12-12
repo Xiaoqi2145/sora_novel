@@ -2,25 +2,16 @@ package com.cyh128.hikari_novel.ui.detail
 
 import android.os.Bundle
 import android.view.Menu
-import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
-import com.cyh128.hikari_novel.data.model.ReadParcel
-import com.cyh128.hikari_novel.data.model.ReaderOrientation
 import com.cyh128.hikari_novel.databinding.ActivityNovelInfoBinding
 import com.cyh128.hikari_novel.util.openUrl
-import com.cyh128.hikari_novel.util.startActivity
 import com.drake.channel.receiveEvent
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.launch
 
 
 @AndroidEntryPoint
@@ -45,9 +36,6 @@ class NovelInfoActivity : BaseActivity<ActivityNovelInfoBinding>() {
             when (event) {
                 is Event.NovelInfoLoadedEvent -> {
                     binding.lpiANovelInfo.hide()
-                    viewModel.getLatestReadHistoryFlow().onEach {
-                        binding.giDetailActionBar.visibility = if (it == null) View.GONE else View.VISIBLE
-                    }.launchIn(lifecycleScope)
                     toNovelInfoContentScreen()
                 }
 
@@ -102,29 +90,6 @@ class NovelInfoActivity : BaseActivity<ActivityNovelInfoBinding>() {
             }
         }
 
-        binding.fabFNovelInfo.setOnClickListener {
-            lifecycleScope.launch {
-                if (viewModel.readOrientation == ReaderOrientation.Vertical) {
-                    viewModel.getLatestReadHistoryFlow().first()?.let { data ->
-                        startActivity<com.cyh128.hikari_novel.ui.read.vertical.ReadActivity> {
-                            putExtra(
-                                "data",
-                                ReadParcel(viewModel.novel, data.volume, data.chapter, true)
-                            )
-                        }
-                    }
-                } else {
-                    viewModel.getLatestReadHistoryFlow().first()?.let { data ->
-                        startActivity<com.cyh128.hikari_novel.ui.read.horizontal.ReadActivity> {
-                            putExtra(
-                                "data",
-                                ReadParcel(viewModel.novel, data.volume, data.chapter, true)
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private fun toNovelInfoContentScreen() {

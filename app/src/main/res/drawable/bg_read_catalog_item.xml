@@ -3,13 +3,13 @@
   <item android:state_selected="true">
     <shape>
       <solid android:color="?attr/giAccentSoft" />
-      <corners android:radius="@dimen/gi_radius_control" />
+      <corners android:radius="@dimen/gi_radius_pill" />
     </shape>
   </item>
   <item android:state_pressed="true">
     <shape>
       <solid android:color="?attr/giSurfaceHover" />
-      <corners android:radius="@dimen/gi_radius_control" />
+      <corners android:radius="@dimen/gi_radius_pill" />
     </shape>
   </item>
   <item>

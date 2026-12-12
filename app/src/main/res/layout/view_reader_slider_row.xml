@@ -34,7 +34,11 @@
       android:id="@+id/slider_row_value_til"
       android:layout_width="@dimen/gi_slider_value_width"
       android:layout_height="wrap_content"
-      app:boxBackgroundMode="outline"
+      app:boxCornerRadiusTopStart="@dimen/gi_radius_control"
+      app:boxCornerRadiusTopEnd="@dimen/gi_radius_control"
+      app:boxCornerRadiusBottomStart="@dimen/gi_radius_control"
+      app:boxCornerRadiusBottomEnd="@dimen/gi_radius_control"
+      app:boxBackgroundMode="filled"
       app:boxStrokeWidth="0dp">
       <com.google.android.material.textfield.TextInputEditText
         android:id="@+id/slider_row_value"

@@ -6,7 +6,9 @@ import com.cyh128.hikari_novel.data.model.InFiveSecondException
 import com.cyh128.hikari_novel.data.model.LoginSession
 import com.cyh128.hikari_novel.data.model.NetworkException
 import com.cyh128.hikari_novel.data.source.remote.BiliHttpException
+import com.cyh128.hikari_novel.data.source.remote.Wenku8Headers
 import com.cyh128.hikari_novel.util.ResourceUtil
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 import java.net.SocketTimeoutException
 import org.jsoup.HttpStatusException
@@ -100,7 +102,12 @@ fun Throwable.toUserMessage(): String? =
         when (kind) {
             SourceErrorKind.UNSUPPORTED -> ResourceUtil.getString(R.string.feature_unsupported)
             SourceErrorKind.LOGIN_REQUIRED -> ResourceUtil.getString(R.string.login_required_action)
-            SourceErrorKind.ACCESS_DENIED -> ResourceUtil.getString(R.string.source_access_denied)
+            SourceErrorKind.ACCESS_DENIED -> {
+                val host = (cause as? HttpStatusException)?.url?.toHttpUrlOrNull()?.host
+                val messageId = if (host == Wenku8Headers.FALLBACK_HOST) R.string.http_code_403
+                else R.string.source_access_denied
+                ResourceUtil.getString(messageId)
+            }
             SourceErrorKind.RATE_LIMITED -> ResourceUtil.getString(R.string.http_code_429)
             SourceErrorKind.TIMEOUT -> message
                 ?: ResourceUtil.getString(R.string.network_error_msg)

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:background="?selectableItemBackground"
+  android:background="@drawable/bg_chapter_volume"
   android:orientation="horizontal"
   android:minHeight="@dimen/gi_chapter_row_expanded_height"
   android:paddingTop="@dimen/gi_space_inset"
@@ -40,5 +41,6 @@
     android:layout_height="@dimen/gi_chapter_marker_icon_size"
     android:src="@drawable/ic_arrow_down"
     android:layout_marginEnd="@dimen/gi_space_lg"
-    android:contentDescription="@string/chapter_catalog" />
+    android:contentDescription="@string/chapter_catalog"
+    app:tint="?attr/colorPrimary" />
 </LinearLayout>

@@ -21,8 +21,7 @@
         app:cardBackgroundColor="?attr/giSurfaceReaderChrome"
         app:cardCornerRadius="@dimen/gi_radius_card"
         app:cardElevation="0dp"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:strokeWidth="@dimen/gi_stroke">
+        app:strokeWidth="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"

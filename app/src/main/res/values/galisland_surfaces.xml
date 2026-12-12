@@ -29,4 +29,7 @@
     </style>
     <style name="Widget.GalIsland.Button.Icon" parent="Widget.GalIsland.Button" />
     <style name="Widget.GalIsland.Button.Outlined.Icon" parent="Widget.GalIsland.Button.Outlined" />
+    <style name="Widget.GalIsland.Surface.Soft" parent="">
+        <item name="android:background">@drawable/bg_galisland_soft_fill</item>
+    </style>
 </resources>

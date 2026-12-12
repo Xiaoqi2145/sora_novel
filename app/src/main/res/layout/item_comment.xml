@@ -111,9 +111,4 @@
       </LinearLayout>
     </LinearLayout>
   </LinearLayout>
-  <com.google.android.material.divider.MaterialDivider
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    app:dividerThickness="@dimen/gi_stroke"
-    app:dividerColor="?attr/colorOutlineVariant" />
 </LinearLayout>
