@@ -2,11 +2,13 @@ package com.cyh128.hikari_novel.ui.detail
 
 import android.os.Bundle
 import android.view.Menu
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseActivity
 import com.cyh128.hikari_novel.data.model.Event
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.cyh128.hikari_novel.databinding.ActivityNovelInfoBinding
 import com.cyh128.hikari_novel.util.openUrl
 import com.drake.channel.receiveEvent
@@ -34,14 +36,6 @@ class NovelInfoActivity : BaseActivity<ActivityNovelInfoBinding>() {
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@receiveEvent
 
             when (event) {
-                is Event.NovelInfoLoadedEvent -> {
-                    binding.lpiANovelInfo.hide()
-                    toNovelInfoContentScreen()
-                }
-
-                is Event.NovelCatalogLoadedEvent,
-                is Event.NovelCatalogFailedEvent -> Unit
-
                 is Event.NetworkErrorEvent -> {
                     MaterialAlertDialogBuilder(this@NovelInfoActivity)
                         .setTitle(R.string.network_error)
@@ -57,7 +51,19 @@ class NovelInfoActivity : BaseActivity<ActivityNovelInfoBinding>() {
         }
 
         initListener()
-        viewModel.loadNovelAndChapter()
+        binding.detailStatus.retry.setOnClickListener { viewModel.retryDetail() }
+        viewModel.detailResult.observe(this) { result ->
+            binding.lpiANovelInfo.isVisible = result == null
+            binding.detailStatus.root.isVisible = result?.isFailure == true
+            binding.fcvANovelInfo.isVisible = result?.isSuccess == true
+            result?.onFailure { failure ->
+                binding.detailStatus.message.text = failure.toUserMessage() ?: getString(R.string.network_error_msg)
+            }?.onSuccess {
+                if (supportFragmentManager.findFragmentById(R.id.fcv_a_novel_info) == null) {
+                    toNovelInfoContentScreen()
+                }
+            }
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {

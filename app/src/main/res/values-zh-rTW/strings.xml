@@ -179,7 +179,10 @@
     <string name="sort_by_animated">只看動畫化</string>
     <string name="view_more_completion_novel">查看更多完結輕小說</string>
 
-    <string name="http_code_403">文庫8拒絕了本次請求（403）。如果目前選擇了 www.wenku8.net，可在設定中改用 www.wenku8.cc。</string>
+    <string name="wenku8_direct">文庫8 直連</string>
+    <string name="wenku8_direct_description">僅文庫8網頁節點的 HTTPS 請求不使用系統代理，網站可能看到你的真實 IP。不會關閉 VPN。</string>
+    <string name="http_code_403">文庫8拒絕了請求（403）。若使用系統代理，可在「更多 → 設定」中選擇「文庫8 直連」，重新啟動應用程式後重試。</string>
+    <string name="wenku8_verification_required">文庫8要求進行網頁驗證。請在瀏覽器中造訪原站，或稍後重試。</string>
     <string name="http_code_5xx">服務器錯誤，請稍後重試</string>
     <string name="login_failed_tip">如果多次登入失敗，請檢查網絡ip屬地是否為中國大陸</string>
 

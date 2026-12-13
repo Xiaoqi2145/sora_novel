@@ -43,6 +43,7 @@ class SettingActivity : BaseActivity<ActivitySettingBinding>() {
             getString(R.string.vertical)
         else binding.tvASettingReadMode.text = getString(R.string.horizontal)
 
+        binding.sASettingWenku8Direct.isChecked = viewModel.wenku8Direct
         val node = viewModel.getWenku8Node()
         binding.tvASettingNode.text = node
 
@@ -122,6 +123,10 @@ class SettingActivity : BaseActivity<ActivitySettingBinding>() {
 
         binding.sASettingVibration.setOnCheckedChangeListener { _, isChecked ->
             viewModel.setIsVibrationEnabled(isChecked)
+        }
+
+        binding.sASettingWenku8Direct.setOnCheckedChangeListener { _, checked ->
+            viewModel.wenku8Direct = checked
         }
 
         binding.llASettingNode.setOnClickListener {

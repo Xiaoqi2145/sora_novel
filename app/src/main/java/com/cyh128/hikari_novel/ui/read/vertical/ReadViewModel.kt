@@ -1,5 +1,6 @@
 package com.cyh128.hikari_novel.ui.read.vertical
 
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -205,7 +206,7 @@ class ReadViewModel @Inject constructor(
                     if (!sessionCoordinator.isCurrent(request)) return@onFailure
                     _readerState.value = ReaderUiState.Error(
                         ref,
-                        failure.message ?: "加载失败",
+                        failure.toUserMessage() ?: "加载失败",
                         hasCachedContent = false
                     )
                     sendEvent(
@@ -213,7 +214,7 @@ class ReadViewModel @Inject constructor(
                             aid = ref.aid,
                             cid = ref.cid,
                             generation = request.generation,
-                            message = failure.message,
+                            message = failure.toUserMessage(),
                             empty = failure is EmptyException
                         ),
                         "event_vertical_read_activity"

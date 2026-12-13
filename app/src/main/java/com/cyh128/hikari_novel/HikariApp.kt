@@ -11,6 +11,7 @@ import com.cyh128.hikari_novel.data.repository.ReaderRepository
 import com.cyh128.hikari_novel.data.source.remote.Wenku8CookieJar
 import com.cyh128.hikari_novel.data.source.remote.Wenku8CallLogger
 import com.cyh128.hikari_novel.data.source.remote.Wenku8Headers
+import com.cyh128.hikari_novel.data.source.remote.Wenku8ProxySelector
 import com.cyh128.hikari_novel.data.source.remote.Wenku8RetryInterceptor
 import com.cyh128.hikari_novel.data.source.remote.Wenku8Timeouts
 import com.cyh128.hikari_novel.data.source.remote.Wenku8WebHeadersInterceptor
@@ -31,9 +32,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.InputStream
+import java.net.ProxySelector
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-import javax.net.ssl.SSLSession
 
 
 @HiltAndroidApp
@@ -84,8 +85,11 @@ class HikariApp : Application() {
             .addInterceptor(CookieInterceptor())
             .eventListener(Wenku8CallLogger())
             .cookieJar(cookieStore) //保存cookie
-            .hostnameVerifier { _: String?, _: SSLSession? -> true }
-//            .protocols(Collections.singletonList(Protocol.HTTP_1_1))
+            .apply {
+                if (wenku8Repository.directConnection) {
+                    ProxySelector.getDefault()?.let { proxySelector(Wenku8ProxySelector(it)) }
+                }
+            }
             .build()
 
         Glide.get(this).registry

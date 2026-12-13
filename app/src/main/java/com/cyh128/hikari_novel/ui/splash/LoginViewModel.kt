@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.Event
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
+import com.cyh128.hikari_novel.data.source.toSourceException
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import com.drake.channel.sendEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +44,7 @@ class LoginViewModel @Inject constructor(
                         }
                     } else sendEvent(Event.LogInFailureEvent, "event_login_activity")
                 }.onFailure { failure ->
-                    sendEvent(Event.NetworkErrorEvent(failure.message), "event_login_activity")
+                    sendEvent(Event.NetworkErrorEvent(failure.toSourceException().toUserMessage()), "event_login_activity")
                 }
         }
     }

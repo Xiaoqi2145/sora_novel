@@ -18,6 +18,7 @@ enum class SourceErrorKind {
     UNSUPPORTED,
     LOGIN_REQUIRED,
     ACCESS_DENIED,
+    VERIFICATION_REQUIRED,
     RATE_LIMITED,
     TIMEOUT,
     NOT_FOUND,
@@ -102,9 +103,10 @@ fun Throwable.toUserMessage(): String? =
         when (kind) {
             SourceErrorKind.UNSUPPORTED -> ResourceUtil.getString(R.string.feature_unsupported)
             SourceErrorKind.LOGIN_REQUIRED -> ResourceUtil.getString(R.string.login_required_action)
+            SourceErrorKind.VERIFICATION_REQUIRED -> ResourceUtil.getString(R.string.wenku8_verification_required)
             SourceErrorKind.ACCESS_DENIED -> {
                 val host = (cause as? HttpStatusException)?.url?.toHttpUrlOrNull()?.host
-                val messageId = if (host == Wenku8Headers.FALLBACK_HOST) R.string.http_code_403
+                val messageId = if (host != null && Wenku8Headers.isWebHost(host)) R.string.http_code_403
                 else R.string.source_access_denied
                 ResourceUtil.getString(messageId)
             }

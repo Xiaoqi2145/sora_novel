@@ -55,6 +55,11 @@ class Wenku8CallLogger : EventListener() {
 
     override fun responseHeadersEnd(call: Call, response: okhttp3.Response) {
         callTiming[call]?.headersAt = elapsedNanos(call)
+        val url = response.request.url
+        val challenge = response.isWenku8Challenge()
+        if (Wenku8Headers.isWebHost(url.host) && (!response.isSuccessful || challenge)) {
+            Log.w(TAG, "HTTP ${response.code} ${url.host}${url.encodedPath} challenge=$challenge")
+        }
     }
 
     override fun callEnd(call: Call) {

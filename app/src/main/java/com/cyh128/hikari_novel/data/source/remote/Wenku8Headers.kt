@@ -1,5 +1,7 @@
 package com.cyh128.hikari_novel.data.source.remote
 
+import okhttp3.Response
+
 /**
  * Headers for the wenku8 *web* endpoints (`www.wenku8.net` / `www.wenku8.cc`).
  *
@@ -75,3 +77,6 @@ object Wenku8Headers {
     /** Hosts allowed to follow the site's HTTP login redirect. */
     fun allowsCleartextRedirect(host: String): Boolean = isWebHost(host)
 }
+
+internal fun Response.isWenku8Challenge(): Boolean =
+    Wenku8Headers.isWebHost(request.url.host) && header("cf-mitigated").equals("challenge", ignoreCase = true)

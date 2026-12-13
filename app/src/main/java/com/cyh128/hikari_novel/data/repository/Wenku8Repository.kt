@@ -26,15 +26,12 @@ import com.cyh128.hikari_novel.data.source.SourceException
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.source.remote.SiteClient
 import com.cyh128.hikari_novel.data.source.remote.Wenku8WebPage
-import com.cyh128.hikari_novel.util.HttpCodeParser
 import com.cyh128.hikari_novel.util.ResourceUtil
 import com.cyh128.hikari_novel.util.Wenku8Parser
 import com.cyh128.hikari_novel.util.urlEncode
 import kotlinx.coroutines.CancellationException
-import org.jsoup.HttpStatusException
 import rxhttp.awaitResult
 import rxhttp.wrapper.entity.KeyValuePair
-import java.nio.charset.Charset
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -100,26 +97,14 @@ class Wenku8Repository @Inject constructor(
         checkcode: String,
         usecookie: String
     ): Result<LoginResponse> {
-        network.login("https://${getWenku8Node()}/login.php", username, password, checkcode, usecookie)
-            .awaitResult { body ->
-                try {
-                    if (body.code() != 200) {
-                        body.errorBody()?.close()
-                        return Result.failure(NetworkException(HttpCodeParser.parser(body.code())))
-                    } else {
-                        val html = Wenku8WebPage.decodeHtml(checkNotNull(body.body()))
-                        val response = LoginResponse.empty()
-                        Wenku8Parser.isLoginInfoCorrect(html, response)
-                        Wenku8Parser.isLoginSuccessful(html, response)
-                        return Result.success(response)
-                    }
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
+        return network.login(webUrl("/login.php"), username, password, checkcode, usecookie)
+            .awaitResult {}.mapCatching { response ->
+                val html = Wenku8WebPage.requireBody(response, loginAttempt = true).use(Wenku8WebPage::decodeHtml)
+                LoginResponse.empty().also {
+                    Wenku8Parser.isLoginInfoCorrect(html, it)
+                    Wenku8Parser.isLoginSuccessful(html, it)
                 }
-            }.onFailure {
-                return Result.failure(NetworkException(it.message))
             }
-        throw RuntimeException()
     }
 
     //根据排名获取小说列表
@@ -144,13 +129,9 @@ class Wenku8Repository @Inject constructor(
         // This is the public catalog linked from the site's book detail page.
         val requestUrl = "https://${getWenku8Node()}/novel/${bookId / 1000}/$bookId/index.htm"
         return network.get(requestUrl, "").awaitResult {}.mapCatching { response ->
-            if (response.code() != 200) {
-                response.errorBody()?.close()
-                throw HttpStatusException("Wenku8 catalog", response.code(), requestUrl)
+            val volumes = Wenku8WebPage.requireBody(response).use { body ->
+                Wenku8Parser.parseStaticCatalog(body.byteStream(), body.contentType()?.charset()?.name())
             }
-            val body = checkNotNull(response.body()) { "Wenku8 catalog response has no body" }
-            val charset = body.contentType()?.charset()?.name()
-            val volumes = body.byteStream().use { Wenku8Parser.parseStaticCatalog(it, charset) }
             check(volumes.isNotEmpty()) { "Wenku8 catalog has no recognizable chapters" }
             volumes
         }
@@ -225,7 +206,7 @@ class Wenku8Repository @Inject constructor(
         getWebPage("$url&page=$index") { Wenku8Parser.getReply(it.html) }
 
     suspend fun getRecommend(): Result<List<HomeBlock>> =
-        getWebPage(webUrl("/index.php")) { Wenku8Parser.getRecommend(it.html) }
+        getWebPage(webUrl("/")) { Wenku8Parser.getRecommend(it.html) }
 
     suspend fun novelVote(aid: String): Result<String> =
         getWebPage(webUrl("/modules/article/uservote.php?id=$aid")) { Wenku8Parser.novelVote(it.html) }
@@ -254,7 +235,7 @@ class Wenku8Repository @Inject constructor(
         getNovelList("/modules/article/articlelist.php?fullflag=1&page=$index")
 
     suspend fun isOnline(): Result<Boolean> =
-        getWebPage(webUrl("/index.php")) { page ->
+        getWebPage(webUrl("/")) { page ->
             // Only a recognizable signed-in page confirms the stored session.
             check(Wenku8Parser.isIndexPage(page.html))
             true
@@ -290,28 +271,17 @@ class Wenku8Repository @Inject constructor(
         val aidNum = aid.toLongOrNull() ?: 0L
         val requestUrl = "https://${getWenku8Node()}/novel/${aidNum / 1000}/$aid/$cid.htm"
         val referer = "https://${getWenku8Node()}/modules/article/reader.php?aid=$aid"
-        network.getReaderPage(requestUrl, referer)
-            .awaitResult { body ->
-                try {
-                    if (body.code() != 200) {
-                        body.errorBody()?.close()
-                        return Result.failure(NetworkException(HttpCodeParser.parser(body.code())))
-                    }
-
-                    val html = String(body.body()!!.bytes(), Charset.forName("GBK"))
-                    val content = Wenku8Parser.parseReaderPage(html)
-                    if (content.trim().isEmpty()) return Result.failure(EmptyException())
-                    val image = Wenku8Parser.getImagesFromReaderPage(html)
-                    return Result.success(ChapterContentResponse(content, image))
-                } catch (e: Exception) {
-                    return Result.failure(NetworkException(ResourceUtil.getString(R.string.network_error_msg)))
-                }
-            }.onFailure {
-                return if (it.stackTraceToString().contains("429")) Result.failure(NetworkException(ResourceUtil.getString(R.string.http_code_429)))
-                else Result.failure(NetworkException(it.message))
-            }
-        throw RuntimeException()
+        return network.getReaderPage(requestUrl, referer).awaitResult {}.mapCatching { response ->
+            val html = Wenku8WebPage.read(response).html
+            val content = Wenku8Parser.parseReaderPage(html)
+            if (content.isBlank()) throw EmptyException()
+            ChapterContentResponse(content, Wenku8Parser.getImagesFromReaderPage(html))
+        }
     }
+
+    var directConnection: Boolean
+        get() = appConfig.wenku8Direct
+        set(value) { appConfig.wenku8Direct = value }
 
     //设置网页版wenku8节点
     fun setWenku8Node(node: String) {

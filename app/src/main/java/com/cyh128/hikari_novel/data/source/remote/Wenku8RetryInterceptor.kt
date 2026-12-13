@@ -26,7 +26,7 @@ class Wenku8RetryInterceptor : Interceptor {
 
         // An HTTP denial is a response, not a transport error. Preserve its
         // status instead of retrying it or passing its body to an HTML parser.
-        if (!response.isSuccessful) return response
+        if (!response.isSuccessful || response.isWenku8Challenge()) return response
         return decodeBody(response)
     }
 

@@ -62,9 +62,7 @@ class Wenku8NovelProvider @Inject constructor(
 
     override suspend fun getDetail(book: BookKey): Result<NovelInfo> {
         requireSource(book)
-        return repository.getNovelInfo(
-            "https://${repository.getWenku8Node()}/modules/article/articleinfo.php?id=${book.remoteId}"
-        ).normalizeSourceFailure()
+        return repository.getNovelInfo(detailUrl(book)).normalizeSourceFailure()
     }
 
     override suspend fun getCatalog(book: BookKey): Result<List<Volume>> {
@@ -82,7 +80,7 @@ class Wenku8NovelProvider @Inject constructor(
         runCatching { network.downloadBytes(url) }.normalizeSourceFailure()
 
     override fun detailUrl(book: BookKey): String =
-        "https://${repository.getWenku8Node()}/modules/article/articleinfo.php?id=${book.remoteId}"
+        "https://${repository.getWenku8Node()}/book/${book.remoteId}.htm"
 
     override fun currentAccountId(): String? = repository.username
 

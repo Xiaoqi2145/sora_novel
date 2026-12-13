@@ -30,6 +30,10 @@ class SettingViewModel @Inject constructor(
 
     fun setReaderOrientation(orientation: ReaderOrientation) = appRepository.setReaderOrientation(orientation)
 
+    var wenku8Direct: Boolean
+        get() = wenku8Repository.directConnection
+        set(value) { wenku8Repository.directConnection = value }
+
     fun getWenku8Node() = wenku8Repository.getWenku8Node()
 
     fun setWenku8Node(node: String) = wenku8Repository.setWenku8Node(node)

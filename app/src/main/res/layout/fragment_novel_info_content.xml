@@ -266,10 +266,14 @@
       android:accessibilityHeading="true"
       android:text="@string/chapter_catalog" />
 
+    <include
+      android:id="@+id/catalog_status"
+      layout="@layout/view_novel_load_status" />
+    <!-- ExpandableRecyclerView rejects wrap_content in setLayoutParams. -->
     <pokercc.android.expandablerecyclerview.ExpandableRecyclerView
       android:id="@+id/erv_f_novel_info_content"
       android:layout_width="match_parent"
-      android:layout_height="wrap_content"
+      android:layout_height="match_parent"
       android:nestedScrollingEnabled="false"
       tools:listitem="@layout/item_chapter_ccss" />
   </LinearLayout>

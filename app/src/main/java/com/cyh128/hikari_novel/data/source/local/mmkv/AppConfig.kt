@@ -68,6 +68,10 @@ class AppConfig @Inject constructor() {
             cursor.encode("node", value)
         }
 
+    var wenku8Direct: Boolean
+        get() = cursor.decodeBool("wenku8_direct", false)
+        set(value) { cursor.encode("wenku8_direct", value) }
+
     /** Whether the historical node migration has been recorded. */
     var hasMigratedNodeHost: Boolean
         get() = cursor.decodeBool("has_migrated_node_host", false)

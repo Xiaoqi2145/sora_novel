@@ -3,9 +3,6 @@ package com.cyh128.hikari_novel.data.model
 sealed class Event {
     data object LoadSuccessEvent: Event() //加载内容成功
     data class NetworkErrorEvent(val msg: String?): Event() //网络错误
-    data class NovelInfoLoadedEvent(val info: NovelInfo): Event() //小说信息已加载
-    data class NovelCatalogLoadedEvent(val novel: Novel): Event() //章节目录已加载
-    data class NovelCatalogFailedEvent(val message: String?): Event() //章节目录加载失败
 
     /** Scoped vertical-reader load events; unlike LoadSuccessEvent these cannot
      * be consumed by a different reader instance. */

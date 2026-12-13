@@ -45,6 +45,28 @@ class Wenku8WebPageTest {
     }
 
     @Test
+    fun verificationTakesPrecedenceOverStatusLoginAndBodyParsing() {
+        for (code in listOf(200, 403, 503)) {
+            val result = response("https://www.wenku8.net/login.php", code, challenge = true)
+            val error = assertThrows(SourceException::class.java) { Wenku8WebPage.read(result) }
+            assertEquals(SourceErrorKind.VERIFICATION_REQUIRED, error.kind)
+            assertEquals(code, error.httpStatus)
+        }
+    }
+
+    @Test
+    fun loginSubmissionCanReadTheLoginResponseButNotAChallenge() {
+        val url = "https://www.wenku8.cc/login.php"
+        Wenku8WebPage.requireBody(response(url, 200), loginAttempt = true).use {
+            assertEquals("<html></html>", it.string())
+        }
+        val error = assertThrows(SourceException::class.java) {
+            Wenku8WebPage.requireBody(response(url, 403, challenge = true), loginAttempt = true)
+        }
+        assertEquals(SourceErrorKind.VERIFICATION_REQUIRED, error.kind)
+    }
+
+    @Test
     fun forbiddenAndRateLimitedResponsesRetainTheirStatus() {
         val url = "https://www.wenku8.net/modules/article/search.php"
         mapOf(403 to SourceErrorKind.ACCESS_DENIED, 429 to SourceErrorKind.RATE_LIMITED)
@@ -80,7 +102,8 @@ class Wenku8WebPageTest {
         url: String,
         code: Int,
         body: ResponseBody = "<html></html>".toResponseBody(),
-        prior: Response? = null
+        prior: Response? = null,
+        challenge: Boolean = false
     ): OkResponse<ResponseBody?> {
         val raw = Response.Builder()
             .request(Request.Builder().url(url).build())
@@ -88,6 +111,7 @@ class Wenku8WebPageTest {
             .code(code)
             .message("test response")
             .priorResponse(prior)
+            .apply { if (challenge) header("Cf-Mitigated", "challenge") }
             .build()
         return if (raw.isSuccessful) OkResponse.success(body, raw) else OkResponse.error(body, raw)
     }

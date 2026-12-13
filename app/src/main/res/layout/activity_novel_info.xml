@@ -38,5 +38,12 @@
       android:id="@+id/fcv_a_novel_info"
       android:layout_width="match_parent"
       android:layout_height="match_parent" />
+    <include
+      android:id="@+id/detail_status"
+      layout="@layout/view_novel_load_status"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_gravity="center"
+      android:visibility="gone" />
   </com.cyh128.hikari_novel.ui.other.LibrarySurfaceLayout>
 </com.cyh128.hikari_novel.ui.other.GalislandGridLinearLayout>

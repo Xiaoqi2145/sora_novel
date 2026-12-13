@@ -10,6 +10,9 @@ import androidx.test.espresso.action.ViewActions.closeSoftKeyboard
 import androidx.test.espresso.action.ViewActions.replaceText
 import androidx.test.espresso.action.ViewActions.pressImeActionButton
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withTagValue
+import com.cyh128.hikari_novel.data.model.NovelSource
+import org.hamcrest.CoreMatchers.equalTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cyh128.hikari_novel.ui.main.home.search.SearchActivity
 import com.cyh128.hikari_novel.HikariApp
@@ -105,7 +108,7 @@ class BiliNovelSearchInstrumentedTest {
     @Test
     fun searchReturnsKnownNovel() {
         ActivityScenario.launch(SearchActivity::class.java).use { scenario ->
-            onView(withId(R.id.c_a_search_source_bili)).perform(click())
+            onView(withTagValue(equalTo<Any>(NovelSource.BILINOVEL))).perform(click())
             onView(withId(R.id.tiet_a_search))
                 .perform(replaceText("为美好世界"), closeSoftKeyboard())
 

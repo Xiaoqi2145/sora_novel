@@ -1,5 +1,6 @@
 package com.cyh128.hikari_novel.ui.read.horizontal
 
+import com.cyh128.hikari_novel.data.source.toUserMessage
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.data.model.ChapterRef
@@ -132,13 +133,13 @@ class ReadViewModel @Inject constructor(
                     if (!sessionCoordinator.isCurrent(request)) return@onFailure
                     _readerState.value = ReaderUiState.Error(
                         ref,
-                        failure.message ?: "加载失败",
+                        failure.toUserMessage() ?: "加载失败",
                         hasCachedContent = false
                     )
                     if (failure is EmptyException) {
                         sendEvent(Event.EmptyContentEvent, "event_horizontal_read_activity")
                     } else {
-                        sendEvent(Event.NetworkErrorEvent(failure.message), "event_horizontal_read_activity")
+                        sendEvent(Event.NetworkErrorEvent(failure.toUserMessage()), "event_horizontal_read_activity")
                     }
                 }
         }

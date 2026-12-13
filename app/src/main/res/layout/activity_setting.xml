@@ -184,6 +184,23 @@
           android:layout_height="wrap_content"
           tools:text="www.wenku8.cc" />
       </LinearLayout>
+      <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/s_a_setting_wenku8_direct"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/gi_secondary_row_height"
+        android:paddingStart="@dimen/gi_space_lg"
+        android:paddingEnd="@dimen/gi_space_lg"
+        android:text="@string/wenku8_direct"
+        android:textAppearance="@style/TextAppearance.GalIsland.Secondary.Title" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/gi_space_lg"
+        android:paddingEnd="@dimen/gi_space_lg"
+        android:paddingBottom="@dimen/gi_space_sm"
+        android:textAppearance="@style/TextAppearance.GalIsland.Secondary.Body"
+        android:text="@string/wenku8_direct_description" />
       <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
