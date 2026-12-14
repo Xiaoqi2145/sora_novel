@@ -48,7 +48,7 @@ class CategoryFragment : BaseFragment<FragmentCategoryBinding>() {
         childFragmentManager.beginTransaction().replace(
             R.id.fcv_f_category,
             CategoryContentFragment().apply {
-                arguments = Bundle().apply {
+                arguments = Bundle(this@CategoryFragment.requireArguments()).apply {
                     tempCategory = category
                     putString("category", tempCategory)
                     putString("sort",selectSort)

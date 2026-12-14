@@ -182,7 +182,7 @@
             android:layout_weight="1"
             android:backgroundTint="@color/galisland_soft_fill"
             android:minWidth="0dp"
-            android:text="@string/add_to_bookshelf"
+            android:text="@string/add_to_local_library"
             android:textColor="?attr/colorPrimary"
             app:icon="@drawable/ic_outline_favorite"
             app:iconGravity="textStart"

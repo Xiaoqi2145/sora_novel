@@ -15,7 +15,7 @@ class RankingFragment: BaseFragment<FragmentRankingBinding>() {
             childFragmentManager.beginTransaction().replace(
                 R.id.fcv_f_ranking,
                 RankingContentFragment().apply {
-                    arguments = Bundle().apply { putString("ranking", parent.getItemAtPosition(position) as String) }
+                    arguments = Bundle(this@RankingFragment.requireArguments()).apply { putString("ranking", parent.getItemAtPosition(position) as String) }
                 }
             ).commit()
         }

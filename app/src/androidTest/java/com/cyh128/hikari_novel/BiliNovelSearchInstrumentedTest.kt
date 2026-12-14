@@ -51,6 +51,25 @@ class BiliNovelSearchInstrumentedTest {
     }
 
     @Test
+    fun glideDecodesLiveHomeCover() {
+        val app = ApplicationProvider.getApplicationContext<HikariApp>()
+        val repository = EntryPointAccessors.fromApplication(
+            app, BiliNovelTestEntryPoint::class.java
+        ).biliNovelRepository()
+        val blocks = runBlocking { repository.recommend().getOrThrow() }
+        val cover = blocks.first().list.first().img
+        val target = com.bumptech.glide.Glide.with(app).asBitmap().load(cover)
+            .skipMemoryCache(true)
+            .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.NONE)
+            .submit(160, 220)
+        try {
+            assertTrue(target.get(30, java.util.concurrent.TimeUnit.SECONDS).width > 0)
+        } finally {
+            com.bumptech.glide.Glide.with(app).clear(target)
+        }
+    }
+
+    @Test
     fun repositorySearchReturnsKnownNovel() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<HikariApp>()
         val repository = EntryPointAccessors.fromApplication(

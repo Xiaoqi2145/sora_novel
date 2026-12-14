@@ -5,8 +5,10 @@
     <string name="completion">完結</string>
     <string name="all_novel">全部小說</string>
     <string name="bookshelf">書架</string>
-    <string name="local_library">本地收藏</string>
-    <string name="local_library_show">本地收藏共 %1$d 本書</string>
+    <string name="all_sources">全部</string>
+    <string name="remove_local_book">從本地書架移除《%1$s》（%2$s）？</string>
+    <string name="local_library">本地書架</string>
+    <string name="local_library_show">共 %1$d 本書</string>
     <string name="more">更多</string>
     <string name="login">登入</string>
     <string name="login_required">需要登入</string>
@@ -38,8 +40,8 @@
     <string name="continue_from_history">繼續閱讀</string>
     <string name="add_to_bookshelf">添加至書架</string>
     <string name="added_in_bookshelf">已在書架中</string>
-    <string name="add_to_local_library">收藏</string>
-    <string name="added_in_local_library">已收藏</string>
+    <string name="add_to_local_library">加入本地書架</string>
+    <string name="added_in_local_library">已在本地書架</string>
     <string name="comment_area">評論區</string>
     <string name="open_in_browser">在瀏覽器中打開</string>
     <string name="recommend_this_novel">推薦本書</string>
@@ -182,6 +184,7 @@
     <string name="wenku8_direct">文庫8 直連</string>
     <string name="wenku8_direct_description">僅文庫8網頁節點的 HTTPS 請求不使用系統代理，網站可能看到你的真實 IP。不會關閉 VPN。</string>
     <string name="http_code_403">文庫8拒絕了請求（403）。若使用系統代理，可在「更多 → 設定」中選擇「文庫8 直連」，重新啟動應用程式後重試。</string>
+    <string name="bili_verification_required">嗶哩輕小說要求網頁驗證。請在瀏覽器中搜尋，再將作品連結貼到搜尋框。</string>
     <string name="wenku8_verification_required">文庫8要求進行網頁驗證。請在瀏覽器中造訪原站，或稍後重試。</string>
     <string name="http_code_5xx">服務器錯誤，請稍後重試</string>
     <string name="login_failed_tip">如果多次登入失敗，請檢查網絡ip屬地是否為中國大陸</string>
@@ -359,9 +362,9 @@
     <string name="export_epub_success">EPUB 已儲存至：\n%1$s</string>
     <string name="export_epub_failed">EPUB 匯出失敗：%1$s</string>
     <string name="open_source_page">開啟來源頁</string>
-    <string name="import_bilinovel">匯入哔哩輕小說</string>
-    <string name="import_bilinovel_hint">貼上 bilinovel.com、bilinovel.net 或 linovelib.com 的小說網址</string>
-    <string name="import_bilinovel_invalid">請輸入有效的小說網址，例如 https://www.bilinovel.net/novel/2207.html</string>
+    <string name="import_book_url">用連結開啟小說</string>
+    <string name="import_book_url_hint">貼上文庫8或嗶哩輕小說的作品連結</string>
+    <string name="import_book_url_invalid">無法辨識連結，請檢查站點和作品編號</string>
     <string name="bilinovel_source">哔哩輕小說</string>
     <string name="continue_reading">繼續閱讀</string>
     <string name="chapter_end">本章結束</string>

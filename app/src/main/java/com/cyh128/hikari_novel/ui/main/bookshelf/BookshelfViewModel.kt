@@ -1,6 +1,9 @@
 package com.cyh128.hikari_novel.ui.main.bookshelf
 
 import androidx.lifecycle.ViewModel
+import com.cyh128.hikari_novel.data.model.BookKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import androidx.lifecycle.viewModelScope
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.data.model.BookshelfNovelInfo
@@ -33,7 +36,14 @@ class BookshelfViewModel @Inject constructor(
 
     fun getByClassIdFlow(classId: Int) = bookshelfRepository.getByClassId(classId)
 
-    fun getLocalLibraryFlow() = localLibraryRepository.observeAll()
+    val librarySource = MutableStateFlow<NovelSource?>(null)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun getLocalLibraryFlow() = librarySource.flatMapLatest(localLibraryRepository::observeAll)
+
+    fun removeLocal(book: BookKey) {
+        viewModelScope.launch { localLibraryRepository.remove(book) }
+    }
 
     val maxCollection get() = bookshelfRepository.getMaxCollection()
 

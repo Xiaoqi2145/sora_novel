@@ -1,5 +1,6 @@
 package com.cyh128.hikari_novel.ui.main.home.recommend
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -26,8 +27,10 @@ internal data class RecommendUiState(
 @HiltViewModel
 class RecommendViewModel @Inject constructor(
     private val appRepository: AppRepository,
-    private val features: ProviderFeatureRegistry
+    private val features: ProviderFeatureRegistry,
+    savedState: SavedStateHandle
 ) : ViewModel() {
+    private val source = NovelSource.valueOf(checkNotNull(savedState.get<String>("source")))
     private val state = MutableLiveData(RecommendUiState())
     internal val uiState: LiveData<RecommendUiState> = state
 
@@ -43,7 +46,7 @@ class RecommendViewModel @Inject constructor(
         state.value = previous.copy(refreshing = true, message = null)
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                features.features(NovelSource.WENKU8).discovery?.recommend()
+                features.features(source).recommendations?.recommend()
                     ?: Result.failure(UnsupportedOperationException())
             }
             state.value = result.fold(

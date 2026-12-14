@@ -13,6 +13,7 @@ import com.cyh128.hikari_novel.data.source.remote.BiliSourceUrlResolver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import com.cyh128.hikari_novel.data.source.remote.Wenku8SourceUrlResolver
 
 class SourceCatalogTest {
     @Test
@@ -23,7 +24,7 @@ class SourceCatalogTest {
                 FakeProvider(NovelSource.WENKU8)
             )
         )
-        val catalog = SourceCatalog(registry, setOf(BiliSourceUrlResolver()))
+        val catalog = SourceCatalog(registry, setOf(BiliSourceUrlResolver(), Wenku8SourceUrlResolver()))
 
         assertEquals(
             listOf(NovelSource.WENKU8, NovelSource.BILINOVEL),
@@ -39,13 +40,15 @@ class SourceCatalogTest {
                 FakeProvider(NovelSource.WENKU8)
             )
         )
-        val catalog = SourceCatalog(registry, setOf(BiliSourceUrlResolver()))
+        val catalog = SourceCatalog(registry, setOf(BiliSourceUrlResolver(), Wenku8SourceUrlResolver()))
 
         assertEquals(
             "bili:2207",
             catalog.resolveUrl("https://www.bilinovel.net/novel/2207.html")?.storageId
         )
-        assertNull(catalog.resolveUrl("https://example.test/2207"))
+        assertEquals("2207", catalog.resolveUrl("https://www.wenku8.net/book/2207.htm")?.storageId)
+        assertNull(catalog.resolveUrl("https://example.test/novel/2207.html"))
+        assertNull(catalog.resolveUrl("https://example.test/?url=https://www.bilinovel.net/novel/2207.html"))
     }
 
     private class FakeProvider(

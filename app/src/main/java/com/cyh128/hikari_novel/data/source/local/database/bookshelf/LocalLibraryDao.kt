@@ -23,7 +23,9 @@ interface LocalLibraryDao {
     @Query(
         """
         SELECT * FROM local_library
-        WHERE (:sourcePrefix IS NULL OR book_storage_id LIKE :sourcePrefix || '%')
+        WHERE :sourcePrefix IS NULL
+           OR (:sourcePrefix = '' AND instr(book_storage_id, ':') = 0)
+           OR (:sourcePrefix != '' AND instr(book_storage_id, :sourcePrefix) = 1)
         ORDER BY added_at DESC
         """
     )

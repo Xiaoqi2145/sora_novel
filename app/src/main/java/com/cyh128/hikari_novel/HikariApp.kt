@@ -8,6 +8,7 @@ import com.bumptech.glide.load.model.GlideUrl
 import com.cyh128.hikari_novel.data.repository.AppRepository
 import com.cyh128.hikari_novel.data.repository.Wenku8Repository
 import com.cyh128.hikari_novel.data.repository.ReaderRepository
+import com.cyh128.hikari_novel.data.source.remote.Network
 import com.cyh128.hikari_novel.data.source.remote.Wenku8CookieJar
 import com.cyh128.hikari_novel.data.source.remote.Wenku8CallLogger
 import com.cyh128.hikari_novel.data.source.remote.Wenku8Headers
@@ -41,6 +42,9 @@ import javax.inject.Inject
 class HikariApp : Application() {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Inject
+    lateinit var network: Network
 
     @Inject
     lateinit var appRepository: AppRepository
@@ -95,7 +99,7 @@ class HikariApp : Application() {
         Glide.get(this).registry
             .replace(
                 GlideUrl::class.java,
-                InputStream::class.java, OkHttpUrlLoader.Factory(client)
+                InputStream::class.java, OkHttpUrlLoader.Factory(network.imageCalls(client))
             )
 
         RxHttpPlugins.init(client)

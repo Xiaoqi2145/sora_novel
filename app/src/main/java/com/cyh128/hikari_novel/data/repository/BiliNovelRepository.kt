@@ -23,6 +23,11 @@ class BiliNovelRepository @Inject constructor(
     private val searchCache = linkedMapOf<String, CachedSearch>()
     private val catalogCache = linkedMapOf<String, CachedCatalog>()
 
+    suspend fun recommend() = request {
+        val domain = BiliNovelParser.DOMAIN
+        BiliNovelParser.parseHome(retryGet("$domain/", domain))
+    }
+
     suspend fun getNovelInfo(url: String): Result<NovelInfo> = request {
         val canonicalUrl = BiliNovelParser.canonicalNovelUrl(url)
         val html = retryGet(canonicalUrl, BiliNovelParser.DOMAIN)
@@ -146,9 +151,7 @@ class BiliNovelRepository @Inject constructor(
                 throw error
             } catch (error: Throwable) {
                 last = error
-                // An access denial covers the whole host, so retrying after a
-                // sub-second pause only spends the user's time and adds load to
-                // a network the site is already refusing.
+                // Do not automatically repeat denied requests or interactive challenges.
                 if (error is BiliHttpException && error.isAccessDenied) break
                 if (attempt == MAX_ATTEMPTS) break
                 val waitMillis = if (error is BiliHttpException) {

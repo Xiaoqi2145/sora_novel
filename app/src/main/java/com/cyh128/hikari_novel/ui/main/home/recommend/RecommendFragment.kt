@@ -18,7 +18,7 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class RecommendFragment : BaseFragment<FragmentRecommendBinding>() {
-    private val viewModel by lazy { ViewModelProvider(requireActivity())[RecommendViewModel::class.java] }
+    private val viewModel by lazy { ViewModelProvider(this)[RecommendViewModel::class.java] }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)

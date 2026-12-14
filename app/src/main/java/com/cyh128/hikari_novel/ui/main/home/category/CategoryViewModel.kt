@@ -19,8 +19,10 @@ import javax.inject.Inject
 @HiltViewModel
 class CategoryViewModel @Inject constructor(
     private val appRepository: AppRepository,
-    private val features: ProviderFeatureRegistry
+    private val features: ProviderFeatureRegistry,
+    savedState: androidx.lifecycle.SavedStateHandle
 ) : ViewModel() {
+    private val source = NovelSource.valueOf(checkNotNull(savedState.get<String>("source")))
     private var currentIndex: Int = 0
     private var maxNum: Int? = null //总页数
 
@@ -35,7 +37,7 @@ class CategoryViewModel @Inject constructor(
                 pager.clear()
             }
             ++currentIndex
-            val discovery = features.features(NovelSource.WENKU8).discovery
+            val discovery = features.features(source).discovery
                 ?: return@launch
             discovery.category(
                 category.urlEncode(),

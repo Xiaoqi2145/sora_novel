@@ -20,7 +20,7 @@ class BookshelfSearchContentFragment: BaseFragment<FragmentNovelListBinding>() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val adapter = NovelCoverListAdapter(viewModel.searchList, viewModel.listViewType) { book ->
+        val adapter = NovelCoverListAdapter(viewModel.searchList, viewModel.listViewType, showSource = true) { book ->
             startActivity<NovelInfoActivity> {
                 putExtra("aid", book.storageId)
             }

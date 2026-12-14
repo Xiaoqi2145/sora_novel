@@ -18,9 +18,11 @@ import com.cyh128.hikari_novel.data.source.local.database.search_history.SearchH
 import com.cyh128.hikari_novel.databinding.ActivitySearchBinding
 import com.cyh128.hikari_novel.ui.detail.NovelInfoActivity
 import com.cyh128.hikari_novel.util.startActivity
+import com.cyh128.hikari_novel.util.openUrl
 import com.cyh128.hikari_novel.ui.other.EmptyView
 import com.cyh128.hikari_novel.ui.other.LoadingView
-import com.cyh128.hikari_novel.ui.other.MessageView
+import com.cyh128.hikari_novel.base.BaseFragment
+import com.cyh128.hikari_novel.databinding.ViewMessageBinding
 import com.drake.channel.receiveEvent
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -37,15 +39,6 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
         setSupportActionBar(binding.tbASearch)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.tbASearch.setNavigationOnClickListener { finish() }
-
-        var isFromOtherActivity = false
-
-        intent.getStringExtra("author")?.let {//如果不为空，则说明是来自NovelInfoActivity的Intent
-            binding.cASearchByAuthor.isChecked = true
-            binding.tietASearch.setText(it)
-            search(it)
-            isFromOtherActivity = true
-        }
 
         receiveEvent<Event>("event_search_activity") { event ->
             //防止在重复创建此Activity时，已入栈的的同类型Activity接收到Event
@@ -74,16 +67,29 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             adapter = searchHistoryChipAdapter
         }
 
+        val author = intent.getStringExtra("author")
+        val initialSource = savedInstanceState?.getString("source") ?: intent.getStringExtra("source")
+        viewModel.searchSource = viewModel.sources().firstOrNull { it.source.name == initialSource }
+            ?.source ?: viewModel.sources().first().source
         initListener()
         initSources()
         observeInitialResult()
 
-        if (!isFromOtherActivity) { //避免直接搜索时弹出输入法挡视线
+        if (savedInstanceState == null && author != null && viewModel.capabilities().searchAuthor) {
+            binding.cASearchByAuthor.isChecked = true
+            setEditText(author)
+            search(author)
+        } else if (savedInstanceState == null) { //避免直接搜索时弹出输入法挡视线
             //弹起键盘
             showSoftInput()
         }
 
         viewModel.getSearchHistory() //获取搜索历史记录
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("source", viewModel.searchSource.name)
+        super.onSaveInstanceState(outState)
     }
 
     private fun observeInitialResult() {
@@ -115,15 +121,15 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             viewModel.deleteAllSearchHistory()
         }
 
-        binding.bASearchImportBilinovel.setOnClickListener {
+        binding.bASearchImportBookUrl.setOnClickListener {
             val input = com.google.android.material.textfield.TextInputEditText(this).apply {
-                hint = getString(R.string.import_bilinovel_hint)
+                hint = getString(R.string.import_book_url_hint)
                 inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
                 maxLines = 3
                 setPadding(32, 24, 32, 24)
             }
             MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.import_bilinovel)
+                .setTitle(R.string.import_book_url)
                 .setView(input)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.confirm) { _, _ ->
@@ -132,7 +138,7 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                     if (book == null) {
                         Snackbar.make(
                             binding.root,
-                            R.string.import_bilinovel_invalid,
+                            R.string.import_book_url_invalid,
                             Snackbar.LENGTH_LONG
                         ).show()
                         return@setPositiveButton
@@ -146,22 +152,19 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
 
         binding.cgASearchSource.setOnCheckedStateChangeListener { group, _ ->
             val chip = group.findViewById<Chip>(group.checkedChipId)
-            viewModel.searchSource = chip?.tag as? NovelSource ?: return@setOnCheckedStateChangeListener
+            val next = chip?.tag as? NovelSource ?: return@setOnCheckedStateChangeListener
+            val changed = next != viewModel.searchSource
+            viewModel.searchSource = next
             val capabilities = viewModel.capabilities()
-            binding.cgASearchMode.isEnabled = capabilities.searchAuthor
+            binding.tbASearch.subtitle = chip.text
             binding.cASearchByNovelTitle.isEnabled = capabilities.searchTitle
             binding.cASearchByAuthor.isEnabled = capabilities.searchAuthor
-            if (!capabilities.searchTitle) {
-                binding.cASearchByNovelTitle.isChecked = false
+            // A selection-required group rejects unchecking its last selected chip.
+            when {
+                !capabilities.searchAuthor -> binding.cgASearchMode.check(R.id.c_a_search_by_novel_title)
+                !capabilities.searchTitle -> binding.cgASearchMode.check(R.id.c_a_search_by_author)
             }
-            if (!capabilities.searchAuthor) {
-                binding.cASearchByAuthor.isChecked = false
-            }
-            if (!binding.cASearchByNovelTitle.isChecked &&
-                !binding.cASearchByAuthor.isChecked
-            ) {
-                binding.cASearchByNovelTitle.isChecked = capabilities.searchTitle
-            }
+            if (changed && viewModel.hasQuery) search(viewModel.keyword)
         }
     }
 
@@ -177,8 +180,13 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
                 setEnsureMinTouchTargetSize(false)
             }
             group.addView(chip, index)
+            if (description.source == viewModel.searchSource) group.check(chip.id)
         }
-        group.check((group.getChildAt(0) as Chip).id)
+    }
+
+    fun retryLastQuery() {
+        if (viewModel.hasQuery) search(viewModel.keyword)
+        else search(binding.tietASearch.text.toString())
     }
 
     fun search(keyword: String) {
@@ -188,6 +196,10 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             return
         }
 
+        viewModel.resolveImportedUrl(keyword)?.let { book ->
+            startActivity<NovelInfoActivity> { putExtra("aid", book.storageId) }
+            return
+        }
         viewModel.keyword = keyword
         viewModel.searchMode =
             if (this.binding.cASearchByNovelTitle.isChecked) {
@@ -195,9 +207,6 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
             } else {
                 SearchField.AUTHOR
             }
-        viewModel.searchSource = (binding.cgASearchSource.findViewById<Chip>(
-            binding.cgASearchSource.checkedChipId
-        )?.tag as? NovelSource) ?: NovelSource.WENKU8
         showLoadingScreen()
         viewModel.getData(true)
 
@@ -251,7 +260,35 @@ class SearchActivity : BaseActivity<ActivitySearchBinding>() {
     private fun showMessageScreen(msg: String?) {
         supportFragmentManager.beginTransaction().replace(
             R.id.fcv_a_search,
-            MessageView().apply { arguments = Bundle().apply { putString("msg", msg) } }
+            SearchFailureView().apply {
+                arguments = Bundle().apply {
+                    putString("msg", msg)
+                    putString("url", viewModel.searchPageUrl)
+                }
+            }
         ).commit()
+    }
+}
+
+
+class SearchFailureView : BaseFragment<ViewMessageBinding>() {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.tvVMessage.text = requireArguments().getString("msg")
+        binding.retrySearch.visibility = View.VISIBLE
+        binding.retrySearch.setOnClickListener {
+            val activity = requireActivity() as SearchActivity
+            activity.retryLastQuery()
+        }
+        requireArguments().getString("url")?.let { url ->
+            binding.browserSearch.visibility = View.VISIBLE
+            binding.browserSearch.setOnClickListener {
+                try {
+                    openUrl(url)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    Snackbar.make(view, url, Snackbar.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 }

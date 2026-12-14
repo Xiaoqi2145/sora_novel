@@ -44,6 +44,7 @@ fun Throwable.toSourceException(): SourceException {
     if (this is BiliHttpException) {
         return SourceException(
             kind = when {
+                verificationRequired -> SourceErrorKind.VERIFICATION_REQUIRED
                 isAccessDenied -> SourceErrorKind.ACCESS_DENIED
                 code == 429 -> SourceErrorKind.RATE_LIMITED
                 code == 404 -> SourceErrorKind.NOT_FOUND
@@ -103,8 +104,12 @@ fun Throwable.toUserMessage(): String? =
         when (kind) {
             SourceErrorKind.UNSUPPORTED -> ResourceUtil.getString(R.string.feature_unsupported)
             SourceErrorKind.LOGIN_REQUIRED -> ResourceUtil.getString(R.string.login_required_action)
-            SourceErrorKind.VERIFICATION_REQUIRED -> ResourceUtil.getString(R.string.wenku8_verification_required)
+            SourceErrorKind.VERIFICATION_REQUIRED -> ResourceUtil.getString(
+                if (cause is BiliHttpException) R.string.bili_verification_required
+                else R.string.wenku8_verification_required
+            )
             SourceErrorKind.ACCESS_DENIED -> {
+                (cause as? BiliHttpException)?.let { return it.message }
                 val host = (cause as? HttpStatusException)?.url?.toHttpUrlOrNull()?.host
                 val messageId = if (host != null && Wenku8Headers.isWebHost(host)) R.string.http_code_403
                 else R.string.source_access_denied

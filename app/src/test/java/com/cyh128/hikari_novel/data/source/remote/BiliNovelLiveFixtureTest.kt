@@ -11,6 +11,17 @@ import java.io.File
  * intentionally outside source control, so normal CI skips these checks.
  */
 class BiliNovelLiveFixtureTest {
+    @Test
+    fun parsesHomeWhenFixtureExists() {
+        val file = File("..", ".tmp/bili_net_root.html")
+        assumeTrue(file.isFile)
+        val blocks = BiliNovelParser.parseHome(file.readText())
+        assertTrue(blocks.size >= 3)
+        assertTrue(blocks.any { it.title == "排行榜" })
+        assertTrue(blocks.any { it.title == "人气完本" })
+        assertTrue(blocks.flatMap { it.list }.all { it.aid.startsWith("bili:") })
+    }
+
     private val fixtureDir = File("..", ".epubwork/probe")
 
     @Test

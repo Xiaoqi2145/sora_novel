@@ -34,11 +34,27 @@
       android:ellipsize="end"
       android:gravity="start"
       android:maxLines="2"
-      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintBottom_toTopOf="@id/book_source"
+      app:layout_constraintVertical_chainStyle="packed"
       app:layout_constraintEnd_toEndOf="parent"
       app:layout_constraintStart_toEndOf="@id/card_i_novel_cover_liner"
       app:layout_constraintTop_toTopOf="parent"
       tools:text="A long novel title shown on two lines" />
+    <TextView
+      android:id="@+id/book_source"
+      style="@style/TextAppearance.GalIsland.Meta"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginHorizontal="@dimen/galisland_novel_card_content_padding"
+      android:paddingBottom="@dimen/gi_space_sm"
+      android:textColor="?attr/colorPrimary"
+      android:visibility="gone"
+      app:layout_constraintBottom_toBottomOf="parent"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintStart_toEndOf="@id/card_i_novel_cover_liner"
+      app:layout_constraintTop_toBottomOf="@id/tv_i_novel_cover_liner"
+      tools:text="哔哩轻小说"
+      tools:visibility="visible" />
     <com.google.android.material.card.MaterialCardView
       android:id="@+id/ll_i_novel_cover_liner_checked"
       style="@style/Widget.GalIsland.NovelCards.SelectionIndicator"

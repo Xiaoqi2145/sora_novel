@@ -16,6 +16,7 @@ class NovelSourceRegistry @Inject constructor(
             remoteBookshelf = provider as? RemoteBookshelfProvider,
             voting = provider as? VotingProvider,
             comments = provider as? CommentsProvider,
+            recommendations = provider as? RecommendationProvider,
             discovery = provider as? DiscoveryProvider,
             contentCapabilities = provider.capabilities
         )

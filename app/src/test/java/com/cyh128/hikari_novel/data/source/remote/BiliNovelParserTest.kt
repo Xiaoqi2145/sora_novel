@@ -8,6 +8,34 @@ import org.junit.Test
 
 class BiliNovelParserTest {
     @Test
+    fun normalEmptyResultsDifferFromUnexpectedPages() {
+        assertTrue(BiliNovelParser.parseSearch("<title>搜索结果</title>没有找到").curPage.isEmpty())
+        assertTrue(runCatching { BiliNovelParser.parseSearch("<title>Service unavailable</title>") }.isFailure)
+    }
+
+    @Test
+    fun homeKeepsBookIdentityAndSkipsOtherContent() {
+        val blocks = BiliNovelParser.parseHome("""
+            <div class="module"><h3 class="module-title">新书</h3>
+              <a href="/novel/42.html"><img alt="作品" src="placeholder" data-src="/42.jpg"></a>
+              <a href="/novel/42.html"><img alt="重复"></a>
+              <a href="/novel/42/2.html"><img alt="章节"></a>
+              <a href="/comic/42.html"><img alt="漫画"></a>
+            </div>
+        """)
+        assertEquals("新书", blocks.single().title)
+        val cover = blocks.single().list.single()
+        assertEquals("bili:42", cover.aid)
+        assertEquals("作品", cover.title)
+        assertEquals(BiliNovelParser.DOMAIN + "/42.jpg", cover.img)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun unrecognizedHomeIsNotAnEmptySuccess() {
+        BiliNovelParser.parseHome("<html>unexpected</html>")
+    }
+
+    @Test
     fun recognizesBilinovelAndLinovelibUrls() {
         assertTrue(BiliNovelParser.supportsUrl("https://www.bilinovel.com/novel/2207.html"))
         assertTrue(BiliNovelParser.supportsUrl("https://www.bilinovel.net/novel/2207.html"))

@@ -50,8 +50,11 @@ interface CommentsProvider {
     suspend fun getReplies(book: BookKey, replyUrl: String, page: Int): Result<ReplyResponse>
 }
 
-interface DiscoveryProvider {
+interface RecommendationProvider {
     suspend fun recommend(): Result<List<HomeBlock>>
+}
+
+interface DiscoveryProvider : RecommendationProvider {
     suspend fun category(category: String, sort: String, page: Int): Result<NovelCoverResponse>
     suspend fun ranking(ranking: String, page: Int): Result<NovelCoverResponse>
     suspend fun completion(page: Int): Result<NovelCoverResponse>
@@ -68,7 +71,8 @@ data class ProviderFeatures(
     val voting: VotingProvider? = null,
     val comments: CommentsProvider? = null,
     val discovery: DiscoveryProvider? = null,
-    val contentCapabilities: SourceCapabilities = SourceCapabilities()
+    val contentCapabilities: SourceCapabilities = SourceCapabilities(),
+    val recommendations: RecommendationProvider? = discovery
 ) {
     val capabilities: SourceCapabilities
         get() = SourceCapabilities(
@@ -81,7 +85,7 @@ data class ProviderFeatures(
             chapterDownload = contentCapabilities.chapterDownload
         )
 
-    val hasDiscovery: Boolean get() = discovery != null
+    val hasDiscovery: Boolean get() = recommendations != null || discovery != null
 }
 
 interface ProviderFeatureRegistry {

@@ -12,8 +12,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.FormBody
@@ -78,6 +79,25 @@ class Network @Inject constructor(
             .build()
     }
 
+    // Reuse connections, but queued cover loads must not starve searches and chapters.
+    private val biliImages by lazy {
+        biliClient.newBuilder().dispatcher(okhttp3.Dispatcher()).build()
+    }
+
+    // Glide and the reader share the source transport, without Wenku8 cookies.
+    internal fun imageCalls(default: Call.Factory) = Call.Factory { request ->
+        val host = request.url.host
+        if (request.url.isHttps && (host == "www.bilinovel.net" || host == "www.bilinovel.com" ||
+                host == "www.linovelib.com" || host.matches(Regex("""img[0-9]+\.readpai\.com""")))) {
+            biliImages.newCall(request.newBuilder()
+                .header("User-Agent", BILI_USER_AGENT)
+                .header("Referer", BiliNovelParser.DOMAIN + "/")
+                .header("Accept", "image/*,*/*;q=0.8")
+                .removeHeader("Cookie")
+                .build())
+        } else default.newCall(request)
+    }
+
     suspend fun biliGet(url: String, referer: String = BiliNovelParser.DOMAIN): String =
         withContext(Dispatchers.IO) {
             val deadline = System.currentTimeMillis() + BILI_PAGE_TOTAL_MS
@@ -127,23 +147,15 @@ class Network @Inject constructor(
     suspend fun biliSearch(keyword: String): String = withContext(Dispatchers.IO) {
         restoreBiliSession()
         val deadline = System.currentTimeMillis() + biliSearchTotalMillis
-        var last: Throwable? = null
-        for (searchUrl in biliSearchUrls()) {
-            try {
-                val remaining = remainingMillis(deadline, "哔哩轻小说搜索")
-                val result = withTimeout(remaining) {
-                    searchBiliOnDomain(searchUrl, keyword, deadline)
-                }
-                if (result.isNotBlank()) return@withContext result
-                last = IllegalStateException("哔哩轻小说搜索没有返回结果")
-            } catch (error: CancellationException) {
-                if (error !is kotlinx.coroutines.TimeoutCancellationException) throw error
-                last = error
-            } catch (error: Throwable) {
-                last = error
-            }
+        val searchUrl = biliBaseUrl.trimEnd('/') + "/search.html"
+        try {
+            withTimeoutOrNull(biliSearchTotalMillis) {
+                searchBiliOnDomain(searchUrl, keyword, deadline)
+            } ?: throw SocketTimeoutException("哔哩轻小说搜索超时，请检查网络后重试")
+        } catch (error: java.io.InterruptedIOException) {
+            currentCoroutineContext().ensureActive()
+            throw SocketTimeoutException("哔哩轻小说搜索超时，请检查网络后重试").apply { initCause(error) }
         }
-        throw IllegalStateException("哔哩轻小说搜索失败或超时", last)
     }
 
     private suspend fun searchBiliOnDomain(
@@ -161,10 +173,9 @@ class Network @Inject constructor(
                 cookies.remove("jieqiSearchJs")
                 result = submitGuardedSearch(searchUrl, keyword, cookies, deadline)
             }
-            // A blank body is also what the site returns for a keyword it does
-            // not match, so the caller must not report this as a network error.
-            // BiliNovelParser turns the empty document into an empty result set.
-            result
+            // A blank response cannot distinguish no matches from a failed request.
+            // Never cache it as a successful search.
+            result.ifBlank { error("哔哩轻小说未返回搜索内容，请重试或在浏览器中搜索") }
         } finally {
             cookies.remove("jieqiSearchTicket")
             synchronized(biliSearchLock) {
@@ -217,7 +228,7 @@ class Network @Inject constructor(
                 deadline
             )
         }
-        if (result.code !in 200..299) error("HTTP ${result.code}")
+        if (result.code !in 200..299) throw BiliHttpException(result.code, result.retryAfterMillis)
         return result.body
     }
 
@@ -237,7 +248,7 @@ class Network @Inject constructor(
             .build()
         val result = executeBiliStringRequest(request, deadline, BILI_SEARCH_CALL_MS)
         result.setCookies.forEach(cookies::capture)
-        if (result.code !in 200..299) error("HTTP ${result.code}")
+        if (result.code !in 200..299) throw BiliHttpException(result.code, result.retryAfterMillis)
         return result.body.ifBlank {
             error("哔哩轻小说搜索没有返回结果")
         }
@@ -293,7 +304,7 @@ class Network @Inject constructor(
         val result = executeBiliStringRequest(request, deadline, BILI_SEARCH_CALL_MS)
         result.setCookies.forEach(cookies::capture)
         if (captureScript) cookies.captureScript(result.body)
-        if (result.code !in 200..299) error("HTTP ${result.code}")
+        if (result.code !in 200..299) throw BiliHttpException(result.code, result.retryAfterMillis)
     }
 
     @Synchronized
@@ -344,6 +355,9 @@ class Network @Inject constructor(
                                 retryAfterMillis = parseRetryAfter(it.header("Retry-After")),
                                 body = it.body?.string().orEmpty()
                             )
+                            if (isBiliVerification(it.header("cf-mitigated"), result.body)) {
+                                throw BiliHttpException(it.code, result.retryAfterMillis, verificationRequired = true)
+                            }
                             if (continuation.isActive) continuation.resume(result)
                         }
                     } catch (error: Throwable) {
@@ -380,13 +394,6 @@ class Network @Inject constructor(
             .get()
             .build()
     }
-
-    private fun biliSearchUrls(): List<String> =
-        if (biliBaseUrl == BiliNovelParser.DOMAIN) {
-            BiliNovelParser.searchUrls()
-        } else {
-            listOf("${biliBaseUrl.trimEnd('/')}/search.html")
-        }
 
     private fun remainingMillis(deadline: Long, label: String): Long {
         val remaining = deadline - System.currentTimeMillis()
@@ -501,8 +508,8 @@ class Network @Inject constructor(
     private companion object {
         const val BILI_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-        const val BILI_SEARCH_TOTAL_MS = 20_000L
-        const val BILI_SEARCH_CALL_MS = 8_000L
+        const val BILI_SEARCH_TOTAL_MS = 25_000L
+        const val BILI_SEARCH_CALL_MS = 15_000L
         const val BILI_PAGE_TOTAL_MS = 18_000L
         const val BILI_PAGE_CALL_MS = 12_000L
         const val BILI_SEARCH_RETRY_DELAY_MS = 250L
@@ -520,4 +527,12 @@ class Network @Inject constructor(
         val retryAfterMillis: Long?,
         val body: String
     )
+}
+
+internal fun isBiliVerification(mitigation: String?, body: String): Boolean {
+    if (mitigation.equals("challenge", ignoreCase = true)) return true
+    val head = body.take(8192)
+    return head.contains("window._cf_chl_opt") ||
+        head.contains("/cdn-cgi/challenge-platform/") && head.contains("challenge-form") ||
+        head.contains("<title>人机验证") || head.contains("<title>安全验证")
 }

@@ -8,6 +8,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
 import androidx.viewpager2.adapter.FragmentStateAdapter
+import androidx.viewpager2.widget.ViewPager2
 import com.cyh128.hikari_novel.R
 import com.cyh128.hikari_novel.base.BaseFragment
 import com.cyh128.hikari_novel.data.model.Event
@@ -97,6 +98,16 @@ class BookshelfFragment : BaseFragment<FragmentBookshelfBinding>() {
                 }
             }
         }
+
+        fun updateRemoteActions(position: Int) {
+            val menu = binding.tbFBookshelf.menu
+            menu.findItem(R.id.menu_f_bookshelf_edit).isVisible = position != 0
+            menu.findItem(R.id.menu_f_bookshelf_sync).isVisible = position != 0
+        }
+        updateRemoteActions(binding.vpFBookshelf.currentItem)
+        binding.vpFBookshelf.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) = updateRemoteActions(position)
+        })
 
         TabLayoutMediator(binding.tlFBookshelf, binding.vpFBookshelf) { tab, position ->
             tab.text = getString(tabTexts[position])

@@ -20,6 +20,8 @@ interface NovelProvider {
     val source: NovelSource
     val capabilities: SourceCapabilities
 
+    val searchPageUrl: String? get() = null
+
     suspend fun search(query: NovelSearchQuery): Result<SearchPage>
     suspend fun getDetail(book: BookKey): Result<NovelInfo>
     suspend fun getCatalog(book: BookKey): Result<List<Volume>>

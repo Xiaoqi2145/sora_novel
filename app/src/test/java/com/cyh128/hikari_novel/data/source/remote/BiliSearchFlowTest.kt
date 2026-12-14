@@ -2,6 +2,10 @@ package com.cyh128.hikari_novel.data.source.remote
 
 import com.cyh128.hikari_novel.data.source.local.mmkv.BiliSearchCookieStore
 import kotlinx.coroutines.runBlocking
+import com.cyh128.hikari_novel.data.source.SourceErrorKind
+import com.cyh128.hikari_novel.data.source.toSourceException
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -93,6 +97,38 @@ class BiliSearchFlowTest {
     }
 
     @Test
+    fun distinguishesVerificationFromOrdinaryDenialAndThrottling() = runBlocking {
+        for ((response, kind) in listOf(
+            TestHttpResponse(403, body = "<title>403 Forbidden</title>") to SourceErrorKind.ACCESS_DENIED,
+            TestHttpResponse(200, body = "<title>人机验证</title>") to SourceErrorKind.VERIFICATION_REQUIRED,
+            TestHttpResponse(403, mapOf("cf-mitigated" to listOf("challenge"))) to SourceErrorKind.VERIFICATION_REQUIRED,
+            TestHttpResponse(429, mapOf("Retry-After" to listOf("6"))) to SourceErrorKind.RATE_LIMITED
+        )) {
+            server.stop()
+            server = TestHttpServer { response }.also(TestHttpServer::start)
+            val network = Network(InMemoryCookieStore()).apply {
+                biliBaseUrl = server.baseUrl
+                biliCallLogging = false
+            }
+            val error = runCatching { network.biliSearch("test") }.exceptionOrNull()!!.toSourceException()
+            assertEquals(kind, error.kind)
+            if (kind == SourceErrorKind.RATE_LIMITED) assertEquals(6000L, error.retryAfterMillis)
+        }
+    }
+
+    @Test
+    fun imageTransportIsScopedToBili() {
+        val calls = Network(InMemoryCookieStore()).imageCalls(OkHttpClient())
+        fun request(host: String) = calls.newCall(Request.Builder()
+            .url("https://$host/files/article/image/42.jpg")
+            .header("Cookie", "other=1").build()).request()
+        assertEquals(BiliNovelParser.DOMAIN + "/", request("www.bilinovel.net").header("Referer"))
+        assertEquals(null, request("www.bilinovel.net").header("Cookie"))
+        assertEquals(null, request("www.bilinovel.net.example.org").header("Referer"))
+        assertEquals(null, request("www.wenku8.net").header("Referer"))
+    }
+
+    @Test
     fun stalledSearchStopsWithinConfiguredBudget() = runBlocking {
         server.stop()
         server = TestHttpServer {
@@ -114,7 +150,7 @@ class BiliSearchFlowTest {
             try {
                 network.biliSearch("slow")
                 fail("Expected the search to time out")
-            } catch (_: IllegalStateException) {
+            } catch (_: java.net.SocketTimeoutException) {
                 // Expected: the outer deadline converts the stalled request into one failure.
             }
             val elapsed = System.currentTimeMillis() - startedAt

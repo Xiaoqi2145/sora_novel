@@ -7,8 +7,10 @@
     <string name="completion">完结</string>
     <string name="all_novel">全部小说</string>
     <string name="bookshelf">书架</string>
-    <string name="local_library">本地收藏</string>
-    <string name="local_library_show">本地收藏共 %1$d 本书</string>
+    <string name="all_sources">全部</string>
+    <string name="remove_local_book">从本地书架移除《%1$s》（%2$s）？</string>
+    <string name="local_library">本地书架</string>
+    <string name="local_library_show">共 %1$d 本书</string>
     <string name="more">更多</string>
     <string name="login">登录</string>
     <string name="login_required">需要登录</string>
@@ -42,9 +44,9 @@
     <string name="export_epub_success">EPUB 已保存到：\n%1$s</string>
     <string name="export_epub_failed">EPUB 导出失败：%1$s</string>
     <string name="open_source_page">打开来源页</string>
-    <string name="import_bilinovel">导入哔哩轻小说</string>
-    <string name="import_bilinovel_hint">粘贴 bilinovel.com、bilinovel.net 或 linovelib.com 的小说网址</string>
-    <string name="import_bilinovel_invalid">请输入有效的小说网址，例如 https://www.bilinovel.net/novel/2207.html</string>
+    <string name="import_book_url">用链接打开小说</string>
+    <string name="import_book_url_hint">粘贴文库8或哔哩轻小说的作品链接</string>
+    <string name="import_book_url_invalid">无法识别链接，请检查站点和作品编号</string>
     <string name="bilinovel_source">哔哩轻小说</string>
     <string name="continue_reading">继续阅读</string>
     <string name="chapter_end">本章结束</string>
@@ -60,8 +62,8 @@
     <string name="continue_from_history">继续阅读</string>
     <string name="add_to_bookshelf">添加至书架</string>
     <string name="added_in_bookshelf">已在书架中</string>
-    <string name="add_to_local_library">收藏</string>
-    <string name="added_in_local_library">已收藏</string>
+    <string name="add_to_local_library">加入本地书架</string>
+    <string name="added_in_local_library">已在本地书架</string>
     <string name="comment_area">评论区</string>
     <string name="open_in_browser">在浏览器中打开</string>
     <string name="recommend_this_novel">推荐本书</string>
@@ -208,6 +210,7 @@
     <string name="wenku8_direct">文库8 直连</string>
     <string name="wenku8_direct_description">仅文库8网页节点的 HTTPS 请求不使用系统代理，站点可能看到你的真实 IP。不会关闭 VPN。</string>
     <string name="http_code_403">文库8拒绝了请求（403）。若使用系统代理，可在“更多 → 设置”中选择“文库8 直连”，重启应用后重试。</string>
+    <string name="bili_verification_required">哔哩轻小说要求网页验证。请在浏览器中搜索，再将作品链接粘贴到搜索框。</string>
     <string name="wenku8_verification_required">文库8要求进行网页验证。请在浏览器中访问原站，或稍后重试。</string>
     <string name="http_code_5xx">服务器错误，请稍后重试</string>
     <string name="login_failed_tip">如果多次登录失败，请在浏览器中确认能否正常登录wenku8官方网站</string>

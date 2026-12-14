@@ -1,6 +1,9 @@
 package com.cyh128.hikari_novel.ui.main.bookshelf
 
 import android.os.Bundle
+import com.cyh128.hikari_novel.data.source.SourceCatalog
+import com.google.android.material.tabs.TabLayout
+import javax.inject.Inject
 import android.view.View
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -20,6 +23,7 @@ import kotlin.properties.Delegates
 
 @AndroidEntryPoint
 class BookshelfContentFragment : BaseFragment<FragmentBookshelfContentBinding>() {
+    @Inject lateinit var catalog: SourceCatalog
     private val viewModel by lazy { ViewModelProvider(this)[BookshelfViewModel::class] }
     private var currentBookshelfId by Delegates.notNull<Int>()
     val displayList = mutableListOf<BookshelfNovelInfo>()
@@ -63,12 +67,25 @@ class BookshelfContentFragment : BaseFragment<FragmentBookshelfContentBinding>()
     }
 
     private fun bindLocalLibrary() {
+        val sources = catalog.sources
+        binding.librarySources.apply {
+            visibility = View.VISIBLE
+            addTab(newTab().setText(R.string.all_sources), viewModel.librarySource.value == null)
+            sources.forEach { addTab(newTab().setText(it.displayName), it.source == viewModel.librarySource.value) }
+            addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+                override fun onTabSelected(tab: TabLayout.Tab) {
+                    viewModel.librarySource.value = sources.getOrNull(tab.position - 1)?.source
+                }
+                override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+                override fun onTabReselected(tab: TabLayout.Tab) = Unit
+            })
+        }
         viewModel.getLocalLibraryFlow().onEach { entries ->
-            lifecycle.withStarted {
+            viewLifecycleOwner.lifecycle.withStarted {
+                displayList.clear()
                 if (entries.isEmpty()) {
                     showEmptyScreen()
                 } else {
-                    displayList.clear()
                     displayList.addAll(
                         entries.map {
                             BookshelfNovelInfo(
@@ -87,7 +104,7 @@ class BookshelfContentFragment : BaseFragment<FragmentBookshelfContentBinding>()
                     entries.size
                 )
             }
-        }.launchIn(lifecycleScope)
+        }.launchIn(viewLifecycleOwner.lifecycleScope)
     }
 
     private fun showContentScreen() {

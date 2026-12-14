@@ -56,6 +56,11 @@ class Wenku8CallLogger : EventListener() {
     override fun responseHeadersEnd(call: Call, response: okhttp3.Response) {
         callTiming[call]?.headersAt = elapsedNanos(call)
         val url = response.request.url
+        if (url.host == "www.bilinovel.net" && !response.isSuccessful) {
+            val verification = response.header("cf-mitigated").equals("challenge", true)
+            Log.w(TAG, "Bili HTTP ${response.code} ${url.encodedPath} verification=$verification " +
+                "type=${response.header("Content-Type")} server=${response.header("Server")}")
+        }
         val challenge = response.isWenku8Challenge()
         if (Wenku8Headers.isWebHost(url.host) && (!response.isSuccessful || challenge)) {
             Log.w(TAG, "HTTP ${response.code} ${url.host}${url.encodedPath} challenge=$challenge")

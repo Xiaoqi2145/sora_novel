@@ -41,9 +41,10 @@ class SearchViewModel @Inject constructor(
 
     var historyList: MutableList<String> = mutableListOf() //指针，勿动
 
+    val hasQuery get() = ::keyword.isInitialized
     lateinit var keyword: String //搜索词
     lateinit var searchMode: SearchField //搜索模式 标题或作者
-    var searchSource: NovelSource = NovelSource.WENKU8
+    var searchSource: NovelSource = sourceCatalog.sources.first().source
 
     private val _initialResult = MutableLiveData<SearchInitialResult>()
     val initialResult: LiveData<SearchInitialResult> = _initialResult
@@ -55,6 +56,7 @@ class SearchViewModel @Inject constructor(
     }
 
     fun getData(isInit: Boolean) {
+        if (!isInit && (searchJob?.isActive == true || !haveMore())) return
         val request = requestState.begin(
             source = searchSource,
             keyword = keyword,
@@ -77,12 +79,13 @@ class SearchViewModel @Inject constructor(
                 if (!requestState.isCurrent(request)) return@onSuccess
                 requestState.commitPage(request, page, success.nextPage)
                 if (success.items.isEmpty()) {
-                    if (isInit) _initialResult.postValue(SearchInitialResult.Empty)
+                    if (isInit) _initialResult.setValue(SearchInitialResult.Empty)
+                    else sendEvent(Event.LoadSuccessEvent, "event_search_content_fragment")
                     sendEvent(Event.SearchResultEmptyEvent, "event_search_activity")
                 } else {
                     pager.addAll(success.items)
                     if (isInit) {
-                        _initialResult.postValue(SearchInitialResult.Content)
+                        _initialResult.setValue(SearchInitialResult.Content)
                         sendEvent(Event.SearchInitSuccessEvent,"event_search_activity")
                     }
                     else sendEvent(Event.LoadSuccessEvent,"event_search_content_fragment")
@@ -93,7 +96,7 @@ class SearchViewModel @Inject constructor(
                 when ((failure as? SourceException)?.kind) {
                     SourceErrorKind.RATE_LIMITED -> {
                         if (isInit) {
-                            _initialResult.postValue(
+                            _initialResult.setValue(
                                 SearchInitialResult.Error(failure.message)
                             )
                         }
@@ -105,7 +108,7 @@ class SearchViewModel @Inject constructor(
                     }
                     else -> {
                         if (isInit) {
-                            _initialResult.postValue(SearchInitialResult.Error(failure.toUserMessage()))
+                            _initialResult.setValue(SearchInitialResult.Error(failure.toUserMessage()))
                         }
                         val message = failure.toUserMessage()
                         sendEvent(Event.NetworkErrorEvent(message),"event_search_activity")
@@ -138,6 +141,8 @@ class SearchViewModel @Inject constructor(
             getSearchHistory()
         }
     }
+
+    val searchPageUrl get() = providers.get(searchSource).searchPageUrl
 
     fun capabilities() = providers.get(searchSource).capabilities
 

@@ -1,5 +1,7 @@
 package com.cyh128.hikari_novel.ui.main
 
+import androidx.core.view.isVisible
+import com.cyh128.hikari_novel.data.source.displayName
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +20,7 @@ import com.cyh128.hikari_novel.databinding.ItemNovelCoverLinerBinding
 class NovelCoverListAdapter(
     private val list: List<NovelCover>,
     private val listViewType: ListViewType,
+    private val showSource: Boolean = false,
     private val onItemClick: (BookKey) -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -49,6 +52,8 @@ class NovelCoverListAdapter(
                     .into(ivINovelCoverLiner)
 
                 tvINovelCoverLiner.text = item.title
+                bookSource.isVisible = showSource
+                if (showSource) bookSource.text = item.source.displayName
                 root.setOnClickListener {
                     onItemClick(item.book)
                 }
@@ -61,6 +66,8 @@ class NovelCoverListAdapter(
                     .into(ivINovelCoverGrid)
 
                 tvINovelCoverGrid.text = item.title
+                bookSource.isVisible = showSource
+                if (showSource) bookSource.text = item.source.displayName
                 root.setOnClickListener {
                     onItemClick(item.book)
                 }
@@ -75,6 +82,7 @@ class BookshelfListAdapter(
     private var list: List<BookshelfNovelInfo>,
     private val listViewType: ListViewType,
     private val onItemClick: (aid: String) -> Unit,
+    private val onLocalRemove: ((BookshelfNovelInfo) -> Unit)? = null,
     private val onSelected: (count: Int) -> Unit,
     private val onMultiSelectModeChange: (Boolean) -> Unit = {} //多选模式状态变化回调
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -111,6 +119,8 @@ class BookshelfListAdapter(
                     .into(ivINovelCoverLiner)
 
                 tvINovelCoverLiner.text = item.title
+                bookSource.isVisible = true
+                bookSource.text = BookKey.fromStorageId(item.aid).source.displayName
 
                 if (isMultiSelectMode) {
                     setChecked(item.isSelected, this)
@@ -129,6 +139,10 @@ class BookshelfListAdapter(
                 }
 
                 root.setOnLongClickListener {
+                    if (onLocalRemove != null) {
+                        onLocalRemove.invoke(item)
+                        return@setOnLongClickListener true
+                    }
                     if (!isMultiSelectMode) {
                         item.isSelected = true
                         setChecked(true, this)
@@ -146,6 +160,8 @@ class BookshelfListAdapter(
                     .into(ivINovelCoverGrid)
 
                 tvINovelCoverGrid.text = item.title
+                bookSource.isVisible = true
+                bookSource.text = BookKey.fromStorageId(item.aid).source.displayName
 
                 if (isMultiSelectMode) {
                     setChecked(item.isSelected, this)
@@ -164,6 +180,10 @@ class BookshelfListAdapter(
                 }
 
                 root.setOnLongClickListener {
+                    if (onLocalRemove != null) {
+                        onLocalRemove.invoke(item)
+                        return@setOnLongClickListener true
+                    }
                     if (!isMultiSelectMode) {
                         item.isSelected = true
                         setChecked(true, this)

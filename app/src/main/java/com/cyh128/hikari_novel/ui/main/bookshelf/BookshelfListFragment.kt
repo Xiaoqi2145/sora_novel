@@ -1,6 +1,8 @@
 package com.cyh128.hikari_novel.ui.main.bookshelf
 
 import android.content.DialogInterface
+import com.cyh128.hikari_novel.data.model.BookKey
+import com.cyh128.hikari_novel.data.source.displayName
 import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.ViewModelProvider
@@ -41,6 +43,16 @@ class BookshelfListFragment : BaseFragment<FragmentBookshelfListBinding>() {
                     putExtra("aid", aid)
                 }
             },
+            onLocalRemove = if (currentBookshelfId == BookshelfContentFragment.LOCAL_LIBRARY_TAB) {
+                { item ->
+                    val book = BookKey.fromStorageId(item.aid)
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(getString(R.string.remove_local_book, item.title, book.source.displayName))
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.remove_from_bookshelf) { _, _ -> viewModel.removeLocal(book) }
+                        .show()
+                }
+            } else null,
             onSelected = { count ->
                 (requireParentFragment().requireParentFragment() as BookshelfFragment).binding.tbFBookshelfSelection.title = count.toString()
             },

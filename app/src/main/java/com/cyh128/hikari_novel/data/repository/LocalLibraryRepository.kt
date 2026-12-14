@@ -13,7 +13,7 @@ class LocalLibraryRepository @Inject constructor(
     private val dao: LocalLibraryDao
 ) {
     fun observeAll(source: NovelSource? = null) =
-        dao.observeAll(source?.storagePrefix)
+        dao.observeAll(source?.let { it.storagePrefix.orEmpty() })
 
     fun observe(book: BookKey) = dao.observeByBook(book.storageId)
 

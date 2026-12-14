@@ -18,8 +18,11 @@ import javax.inject.Singleton
 @Singleton
 class BiliNovelProvider @Inject constructor(
     private val repository: BiliNovelRepository
-) : NovelProvider {
+) : NovelProvider, RecommendationProvider {
+    override suspend fun recommend() = repository.recommend().normalizeSourceFailure()
+
     override val source = NovelSource.BILINOVEL
+    override val searchPageUrl get() = BiliNovelParser.searchUrl()
 
     override val capabilities = SourceCapabilities(
         searchTitle = true,

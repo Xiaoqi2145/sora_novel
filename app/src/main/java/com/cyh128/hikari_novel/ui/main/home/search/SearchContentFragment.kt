@@ -40,7 +40,7 @@ class SearchContentFragment : BaseFragment<FragmentNovelListBinding>() {
             when(event) {
                 Event.LoadSuccessEvent -> {
                     if (binding.rvFNovelList.isLoadingMore) binding.rvFNovelList.loadMoreComplete()
-                    adapter.notifyItemChanged(adapter.itemCount, 20)
+                    adapter.notifyDataSetChanged()
                 }
                 Event.SearchLoadErrorCauseByInFiveSecondEvent -> {
                     binding.rvFNovelList.loadMoreFail()

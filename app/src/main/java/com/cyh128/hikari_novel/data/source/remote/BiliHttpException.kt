@@ -5,18 +5,16 @@ import java.io.IOException
 /**
  * HTTP failure from bilinovel with the server's optional retry hint.
  *
- * A 403 is not a missing book: the site refuses this network outright (IP or
- * region block) and every endpoint, including the home page, answers with the
- * same bare nginx error page. It gets its own readable message so the reader
- * UI does not present it as a parse failure, and [isAccessDenied] lets callers
- * back off instead of hammering a host that is already rejecting us.
+ * A denial can affect individual resources while the home page still works.
+ * Only explicit verification markers indicate an interactive challenge.
  */
 class BiliHttpException(
     val code: Int,
-    val retryAfterMillis: Long? = null
-) : IOException(messageFor(code)) {
+    val retryAfterMillis: Long? = null,
+    val verificationRequired: Boolean = false
+) : IOException(if (verificationRequired) "哔哩轻小说要求网页验证" else messageFor(code)) {
 
-    val isAccessDenied: Boolean get() = code == 403
+    val isAccessDenied: Boolean get() = code == 403 || verificationRequired
 
     private companion object {
         fun messageFor(code: Int): String = when (code) {

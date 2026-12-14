@@ -9,6 +9,7 @@ import com.cyh128.hikari_novel.data.model.NovelCoverResponse
 import com.cyh128.hikari_novel.data.model.NovelInfo
 import com.cyh128.hikari_novel.data.model.NovelSource
 import com.cyh128.hikari_novel.data.model.Volume
+import com.cyh128.hikari_novel.data.model.HomeBlock
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
@@ -24,7 +25,6 @@ import java.net.URI
  */
 object BiliNovelParser {
     const val DOMAIN = "https://www.bilinovel.net"
-    private val searchDomains = listOf(DOMAIN)
     private val novelIdPattern = Regex("""(?:linovelib|bilinovel)\.(?:com|net)/(?:novel|download)/(\d+)""")
     private val siteNovelIdPattern = Regex("""/(?:novel|download)/(\d+)(?=[/?#]|$)""")
     private val numericNovelIdPattern = Regex("""\d+""")
@@ -53,9 +53,6 @@ object BiliNovelParser {
 
     fun searchUrl(): String = "$DOMAIN/search.html"
 
-    /** Domains to try for search, in order, when one host is unavailable. */
-    fun searchUrls(): List<String> = searchDomains.map { "$it/search.html" }
-
     fun chapterIdFromUrl(url: String): String =
         Regex("""/novel/\d+/(\d+)(?:_\d+)?\.html""").find(url)?.groupValues?.get(1)
             ?: throw IllegalArgumentException("Unsupported bilinovel chapter URL: $url")
@@ -64,6 +61,29 @@ object BiliNovelParser {
         val value = href.trim().replace("\\/", "/")
         if (value.startsWith("//")) return "https:$value"
         return URI(base).resolve(value).toString()
+    }
+
+    private val homeBookPath = Regex("""/novel/([0-9]+)\.html""")
+
+    fun parseHome(html: String): List<HomeBlock> {
+        val blocks = Jsoup.parse(html, DOMAIN).select(".module").mapNotNull { module ->
+            val heading = module.selectFirst(".module-title")?.text().orEmpty()
+            if (heading.isBlank()) return@mapNotNull null
+            val books = module.select("a[href]").mapNotNull book@{ link ->
+                val path = link.attr("href").removePrefix(DOMAIN).substringBefore('?')
+                val id = homeBookPath.matchEntire(path)?.groupValues?.get(1) ?: return@book null
+                if (id.toIntOrNull() == null) return@book null
+                val image = link.selectFirst("img") ?: return@book null
+                val title = image.attr("alt").trim().ifBlank {
+                    link.selectFirst(".module-slide-caption, .book-title")?.text().orEmpty()
+                }
+                if (title.isBlank()) return@book null
+                NovelCover(title, imageUrl(image), canonicalNovelUrl(id), BookKey(NovelSource.BILINOVEL, id))
+            }.distinctBy { it.book }
+            if (books.isEmpty()) null else HomeBlock(heading, books)
+        }
+        require(blocks.isNotEmpty()) { "无法识别哔哩轻小说首页书单" }
+        return blocks
     }
 
     fun parseInfo(html: String, requestedUrl: String): NovelInfo {
@@ -212,6 +232,12 @@ object BiliNovelParser {
                 )
             }
             .distinctBy { it.aid }
+        if (results.isEmpty() && html.isNotBlank() &&
+            !document.title().contains("搜索结果") &&
+            listOf("没有找到", "未找到", "没有搜索到", "暂无相关").none { document.text().contains(it) }
+        ) {
+            error("哔哩轻小说返回了无法识别的搜索页面，请在浏览器中检查")
+        }
         return NovelCoverResponse(maxNum = 1, curPage = results)
     }
 

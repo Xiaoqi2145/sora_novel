@@ -99,10 +99,16 @@ class NovelInfoContentFragment : BaseFragment<FragmentNovelInfoContentBinding>()
                 tvFNovelInfoContentTitle.text = title
                 tvFNovelInfoContentAuthor.apply {
                     text = author
-                    setOnClickListener {
-                        startActivity<SearchActivity> {
-                            putExtra("author", author)
+                    if (viewModel.capabilities().searchAuthor && author.isNotBlank()) {
+                        setOnClickListener {
+                            startActivity<SearchActivity> {
+                                putExtra("source", nv.source.name)
+                                putExtra("author", author)
+                            }
                         }
+                    } else {
+                        setOnClickListener(null)
+                        isClickable = false
                     }
                 }
 
